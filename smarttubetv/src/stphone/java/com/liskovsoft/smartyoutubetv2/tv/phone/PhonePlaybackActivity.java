@@ -768,6 +768,8 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     /** Width of the comments panel at the right in full screen (0: none) */
     private int mSidePanel;
     private boolean mSideApplied;
+    /** Full screen: the glow around the picture is on (see applySidePanel) */
+    private boolean mGlowApplied;
 
     /**
      * Comments open beside the video (not over it) when the player is in full screen: the panel's width in pixels, as
@@ -800,12 +802,17 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         if (mVideoBox == null) {
             return;
         }
-        boolean side = mSidePanel > 0 && !mPortrait && !mShortsMode && !isPip();
-        if (!side && !mSideApplied) {
+        boolean full = !mPortrait && !mShortsMode && !isPip();
+        boolean side = mSidePanel > 0 && full;
+        // Full screen, as the YouTube app: the black bars beside (or above) the picture glow with its colours
+        boolean glow = side || full && !mMusicMode && PhoneTweaks.ambient(this);
+        if (!side && !glow && !mSideApplied && !mGlowApplied) {
             return;
         }
+        boolean wasSide = mSideApplied;
         mSideApplied = side;
-        if (mVideoBox.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+        mGlowApplied = glow;
+        if ((side || wasSide) && mVideoBox.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mVideoBox.getLayoutParams();
             int right = side ? mSidePanel : 0;
             if (params.rightMargin != right) {
@@ -813,14 +820,14 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 mVideoBox.setLayoutParams(params);
             }
         }
-        mVideoBox.setBackgroundColor(side ? Color.TRANSPARENT : Color.BLACK);
+        mVideoBox.setBackgroundColor(glow ? Color.TRANSPARENT : Color.BLACK);
         if (mPlayer != null) {
-            mPlayer.setSeeThrough(side);
+            mPlayer.setSeeThrough(glow);
         }
         if (mAmbient != null) {
-            mAmbient.setSide(side);
+            mAmbient.setSide(glow);
         }
-        if (!side && mLiveChat != null) {
+        if (!side && wasSide && mLiveChat != null) {
             mLiveChat.layout(); // the live chat's own room, if it has one
         }
         ambientTick();
@@ -2724,7 +2731,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 && mDetails.getVisibility() == View.VISIBLE
                 && PhoneAmbient.isDark(getResources().getColor(R.color.phone_bg)) && PhoneTweaks.ambient(this);
         // Full screen with the comments beside the video: the glow fills the black around it (any theme, as YouTube)
-        want = want || mPlayer != null && mSideApplied && PhoneTweaks.ambient(this);
+        want = want || mPlayer != null && mGlowApplied && (mSideApplied || PhoneTweaks.ambient(this));
         boolean was = mAmbient.isActive();
         mAmbient.setActive(want);
         if (!want) {

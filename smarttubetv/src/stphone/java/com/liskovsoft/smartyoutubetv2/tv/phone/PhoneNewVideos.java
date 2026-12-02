@@ -407,7 +407,7 @@ final class PhoneNewVideos {
                 MediaGroup feed = YouTubeServiceManager.instance().getContentService().getSubscriptions();
                 if (feed != null && feed.getMediaItems() != null) {
                     for (MediaItem item : feed.getMediaItems()) {
-                        if (item == null || item.getVideoId() == null || item.isUpcoming()) {
+                        if (item == null || item.getVideoId() == null || item.isUpcoming() || YOUTUBE_OWN.contains(item.getChannelId())) {
                             continue;
                         }
                         Entry2 entry = new Entry2();
@@ -535,15 +535,44 @@ final class PhoneNewVideos {
         }
         for (MediaItem item : items) {
             String id = item != null ? item.getChannelId() : null;
-            if (!TextUtils.isEmpty(id) && id.startsWith("UC")) {
+            if (!TextUtils.isEmpty(id) && id.startsWith("UC") && !YOUTUBE_OWN.contains(id)) {
                 ids.add(id);
             }
         }
     }
 
+    /**
+     * YouTube's own channels (YouTube, and its Music, Gaming, Sports, News, Live, Learning, Fashion, Movies, Creators
+     * and Premium pages). The account's lists can carry them without anyone subscribing: they never ring.
+     */
+    private static final Set<String> YOUTUBE_OWN = new java.util.HashSet<>(java.util.Arrays.asList(
+            "UCBR8-60-B28hp2BmDPdntcQ", // YouTube
+            "UC-9-kyTW8ZkZNDHQJ6FgpwQ", // Music
+            "UCOpNcN46UbXVtpKMrmU4Abg", // Gaming
+            "UCEgdi0XIXXZ-qJOFPf4JSKw", // Sports
+            "UCYfdidRxbB8Qhf0Nx7ioOYw", // News
+            "UC4R8DWoMoI7CAwX8_LjQHig", // Live
+            "UCtFRv9O2AHqOZjjynzrv-xg", // Learning
+            "UCrpQ4p1Ql_hG8rKXIKM1MOQ", // Fashion & Beauty
+            "UClgRkhTL3_hImCAmdLfDE4g", // Movies
+            "UCkRfArvrzheW2E7b6SVT7vQ", // Creators
+            "UCqVDpXKLmKeBU_yyt_QkItQ", // Premium
+            "UCzQUP1qoWDoEbmsQxvdjxgQ", // Shorts
+            "UCF0pVplsI8R5kcAqgtoRqoA" // Popular on YouTube
+    ));
+
     private static String[] channels(Context context) {
         String stored = prefs(context).getString(KEY_CHANNELS, "");
-        return TextUtils.isEmpty(stored) ? new String[0] : stored.split(",");
+        if (TextUtils.isEmpty(stored)) {
+            return new String[0];
+        }
+        List<String> ids = new ArrayList<>();
+        for (String id : stored.split(",")) {
+            if (!YOUTUBE_OWN.contains(id)) {
+                ids.add(id); // (a list saved before this keeps working: YouTube's own are skipped here too)
+            }
+        }
+        return ids.toArray(new String[0]);
     }
 
     private static void post(Context context, List<Video> fresh) {

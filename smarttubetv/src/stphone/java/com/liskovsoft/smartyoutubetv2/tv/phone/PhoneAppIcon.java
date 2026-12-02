@@ -123,8 +123,8 @@ final class PhoneAppIcon {
             }
             float[] original = (float[]) text.getTag(R.id.phone_brand_size);
             float density = context.getResources().getDisplayMetrics().scaledDensity;
-            text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, youtube ? 16.2f * density : original[0]);
-            text.setLetterSpacing(youtube ? 0.033f : original[1]);
+            text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, youtube ? 18f * density : original[0]);
+            text.setLetterSpacing(youtube ? -0.01f : original[1]);
             if (text.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
                 android.view.ViewGroup.MarginLayoutParams params = (android.view.ViewGroup.MarginLayoutParams) text.getLayoutParams();
                 int gap = youtube ? Math.round(2.4f * context.getResources().getDisplayMetrics().density) : 0;

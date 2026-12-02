@@ -373,4 +373,7 @@
     <string name="phone_find_failed">Tidak dapat memuatkan sari kata sekarang. Cuba lagi sebentar lagi.</string>
     <string name="phone_history_search">Cari sejarah tontonan</string>
     <string name="phone_mute">Bunyi hidup atau mati</string>
+    <string name="phone_history_no_results">Tiada padanan dalam sejarah anda</string>
+    <string name="phone_history_no_shorts">Shorts yang anda tonton dalam StreamTube muncul di sini</string>
+    <string name="phone_history_none">Belum ada yang ditonton</string>
 </resources>

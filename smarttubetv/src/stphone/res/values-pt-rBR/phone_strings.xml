@@ -380,4 +380,7 @@
     <string name="phone_find_failed">Não foi possível carregar as legendas agora. Tente de novo em instantes.</string>
     <string name="phone_history_search">Pesquisar no histórico de exibição</string>
     <string name="phone_mute">Som ligado ou desligado</string>
+    <string name="phone_history_no_results">Nada no seu histórico corresponde</string>
+    <string name="phone_history_no_shorts">Os Shorts que você assistir no StreamTube aparecem aqui</string>
+    <string name="phone_history_none">Nada assistido ainda</string>
 </resources>

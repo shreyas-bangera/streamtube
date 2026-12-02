@@ -404,4 +404,7 @@
     <string name="phone_find_failed">Couldn\'t load the captions right now. Try again in a moment.</string>
     <string name="phone_history_search">Search watch history</string>
     <string name="phone_mute">Sound on or off</string>
+    <string name="phone_history_no_results">No matches in your history</string>
+    <string name="phone_history_no_shorts">Shorts you watch in StreamTube show up here</string>
+    <string name="phone_history_none">Nothing watched yet</string>
 </resources>

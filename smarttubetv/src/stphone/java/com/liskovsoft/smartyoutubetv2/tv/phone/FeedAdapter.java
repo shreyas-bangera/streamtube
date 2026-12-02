@@ -58,6 +58,17 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private static final int VT_CUSTOM_HEADER = 8;
     private static final int VT_ROW = 9;
     private static final int VT_SETTING_HEADER = 10;
+    /** History: a line saying there's nothing for this chip or these words (the page stays, never placeholders) */
+    private static final int VT_NOTE = 11;
+
+    static final class HistoryNote {
+        final int text;
+
+        HistoryNote(int text) {
+            this.text = text;
+        }
+    }
+
 
     private static final Object HEADER_ITEM = new Object();
     private View mHeaderView;
@@ -616,7 +627,19 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (mHistoryKind != HISTORY_SHORTS) {
             items.addAll(videos);
         }
+        boolean loaded = !mGroups.isEmpty() || !mHistoryOwnShorts.isEmpty();
+        boolean added = items.size() > 0 && items.get(items.size() - 1) != HEADER_ITEM;
+        if (loaded && !added) {
+            int text = mFilter != null ? R.string.phone_history_no_results
+                    : mHistoryKind == HISTORY_SHORTS ? R.string.phone_history_no_shorts : R.string.phone_history_none;
+            if (mHistoryNote == null || mHistoryNote.text != text) {
+                mHistoryNote = new HistoryNote(text);
+            }
+            items.add(mHistoryNote);
+        }
     }
+
+    private HistoryNote mHistoryNote;
 
     /** History's items; false if they couldn't be built (then the plain list, never an empty page) */
     private boolean historyItems(List<Object> items) {
@@ -776,6 +799,8 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return VT_STRIP;
         } else if (item instanceof SettingsItem) {
             return item instanceof PhoneSetting && ((PhoneSetting) item).header ? VT_SETTING_HEADER : VT_SETTING;
+        } else if (item instanceof HistoryNote) {
+            return VT_NOTE;
         } else if (item instanceof ShortsHeader) {
             return VT_SECTION_HEADER;
         } else if (item instanceof ShortTile) {
@@ -849,6 +874,16 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 return new Holder(inflater.inflate(R.layout.phone_item_setting_header, parent, false));
             case VT_SECTION_HEADER:
                 return new Holder(inflater.inflate(R.layout.phone_item_section_header, parent, false));
+            case VT_NOTE: {
+                TextView note = new TextView(parent.getContext());
+                float density = parent.getResources().getDisplayMetrics().density;
+                note.setPadding((int) (24 * density), (int) (48 * density), (int) (24 * density), (int) (48 * density));
+                note.setGravity(android.view.Gravity.CENTER);
+                note.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+                note.setTextColor(parent.getResources().getColor(R.color.phone_text_2));
+                note.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new Holder(note);
+            }
             case VT_VIDEO:
             default:
                 return new Holder(inflater.inflate(R.layout.phone_item_video, parent, false));
@@ -893,6 +928,8 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         if (type == mHeaderViewType) {
             return; // bound by the owner
+        } else if (type == VT_NOTE) {
+            ((TextView) holder.itemView).setText(((HistoryNote) item).text);
         } else if (PhoneMusicFeed.isMusicType(type)) {
             PhoneMusicFeed.bind(holder.itemView, item, mListener);
         } else if (type == VT_SHELF) {
@@ -920,7 +957,17 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     badge.setText("♪ " + badge.getText());
                 }
             }
-            if (type == VT_ROW && mHiddenAuthor != null) {
+            if (type == VT_ROW && mHistory) {
+                // History, as the YouTube app: the channel on one line, the views under it (no "ago")
+                TextView meta = holder.itemView.findViewById(R.id.phone_meta);
+                String text = meta.getText().toString();
+                String[] parts = text.split(" [·•] ");
+                if (parts.length >= 2) {
+                    meta.setText(parts[0] + "\n" + parts[1]);
+                    meta.setMaxLines(2);
+                }
+            }
+                        if (type == VT_ROW && mHiddenAuthor != null) {
                 TextView meta = holder.itemView.findViewById(R.id.phone_meta);
                 String text = meta.getText().toString();
                 if (text.startsWith(mHiddenAuthor)) {

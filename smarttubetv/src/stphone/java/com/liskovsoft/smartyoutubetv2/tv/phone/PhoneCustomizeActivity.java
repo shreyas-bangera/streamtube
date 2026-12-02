@@ -127,7 +127,7 @@ public class PhoneCustomizeActivity extends PhoneActivity {
 
     private void pickGlow(View anchor) {
         int current = PhoneTweaks.ambientGlow(this);
-        int[] glows = {PhoneTweaks.GLOW_SUBTLE, PhoneTweaks.GLOW_BALANCED, PhoneTweaks.GLOW_VIVID};
+        int[] glows = {PhoneTweaks.GLOW_SUBTLE, PhoneTweaks.GLOW_BALANCED, PhoneTweaks.GLOW_VIVID, PhoneTweaks.GLOW_CINEMA};
         android.widget.PopupMenu menu = new android.widget.PopupMenu(this, anchor, Gravity.END);
         for (int i = 0; i < glows.length; i++) {
             menu.getMenu().add(0, i, i, PhoneTweaks.glowNameRes(glows[i])).setCheckable(true).setChecked(glows[i] == current);

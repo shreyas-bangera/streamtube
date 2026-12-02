@@ -36,6 +36,9 @@ final class PhoneAmbient {
     private boolean mActive;
     /** Full screen with the comments beside it: the glow all around the video, on black */
     private boolean mSide;
+    /** Cinema glow: stronger, richer, quicker and wider (Customize › Glow › Cinema) */
+    private boolean mCinema;
+    private final Paint mBloom = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private float mStrength = 0.52f;
 
     PhoneAmbient(Context context, View root, View videoBox, View details, int background) {
@@ -60,6 +63,18 @@ final class PhoneAmbient {
             mStrength = strength;
             mGlow.invalidateSelf();
         }
+    }
+
+    void setCinema(boolean cinema) {
+        if (cinema != mCinema) {
+            mCinema = cinema;
+            mBloom.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD));
+            mGlow.invalidateSelf();
+        }
+    }
+
+    boolean isCinema() {
+        return mCinema;
     }
 
     void setSide(boolean side) {
@@ -106,6 +121,26 @@ final class PhoneAmbient {
         if (!mActive || frame == null) {
             return;
         }
+        if (mCinema) {
+            // Cinema: more of the picture's own shapes kept, colours made richer and a little brighter, like light
+            // thrown on a wall by a big screen
+            Bitmap tiny = Bitmap.createScaledBitmap(frame, 16, 9, true);
+            Bitmap rich = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(rich);
+            android.graphics.ColorMatrix matrix = new android.graphics.ColorMatrix();
+            matrix.setSaturation(1.75f);
+            android.graphics.ColorMatrix bright = new android.graphics.ColorMatrix(new float[] {
+                    1.18f, 0, 0, 0, 8,
+                    0, 1.18f, 0, 0, 8,
+                    0, 0, 1.18f, 0, 8,
+                    0, 0, 0, 1, 0});
+            matrix.postConcat(bright);
+            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+            paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));
+            canvas.drawBitmap(tiny, 0, 0, paint);
+            mGlow.next(Bitmap.createScaledBitmap(rich, 48, 27, true));
+            return;
+        }
         // Softer still: down to a few pixels and back up, smoothed
         Bitmap tiny = Bitmap.createScaledBitmap(frame, 8, 5, true);
         Bitmap soft = Bitmap.createScaledBitmap(tiny, 32, 18, true);
@@ -130,7 +165,7 @@ final class PhoneAmbient {
             }
             mMix = 0f;
             mAnimator = ValueAnimator.ofFloat(0f, 1f);
-            mAnimator.setDuration(1100);
+            mAnimator.setDuration(mCinema ? 420 : 1100); // cinema follows the picture closely
             mAnimator.setInterpolator(new DecelerateInterpolator());
             mAnimator.addUpdateListener(a -> {
                 mMix = (float) a.getAnimatedValue();
@@ -160,9 +195,10 @@ final class PhoneAmbient {
             }
             float videoTop = mVideoBox.getTop();
             float videoBottom = mVideoBox.getBottom();
-            float below = 230 * mD;
+            float below = (mCinema ? 380 : 230) * mD;
             // The glow: the frame stretched over the video and beyond it, a little wider than the screen
-            mRect.set(b.left - b.width() * 0.15f, Math.min(b.top, videoTop) - 40 * mD, b.right + b.width() * 0.15f, videoBottom + below);
+            float wide = mCinema ? 0.32f : 0.15f;
+            mRect.set(b.left - b.width() * wide, Math.min(b.top, videoTop) - (mCinema ? 90 : 40) * mD, b.right + b.width() * wide, videoBottom + below);
             float strength = mStrength;
             if (mBefore != null && mMix < 1f) {
                 mPaint.setAlpha(Math.round(255 * strength * (1f - mMix)));
@@ -170,6 +206,7 @@ final class PhoneAmbient {
             }
             mPaint.setAlpha(Math.round(255 * strength * (mBefore != null ? mMix : 1f)));
             canvas.drawBitmap(mNow, null, mRect, mPaint);
+            bloom(canvas);
             // Below the video it fades out into the page
             mFade.setShader(new LinearGradient(0, videoBottom, 0, videoBottom + below,
                     mBackground & 0x00FFFFFF, mBackground, Shader.TileMode.CLAMP));
@@ -184,8 +221,10 @@ final class PhoneAmbient {
             }
             float w = mVideoBox.getWidth();
             float h = mVideoBox.getHeight();
-            mRect.set(mVideoBox.getLeft() - w * 0.2f, mVideoBox.getTop() - h * 0.25f,
-                    mVideoBox.getRight() + w * 0.2f, mVideoBox.getBottom() + h * 0.25f);
+            float spreadX = mCinema ? 0.34f : 0.2f;
+            float spreadY = mCinema ? 0.45f : 0.25f;
+            mRect.set(mVideoBox.getLeft() - w * spreadX, mVideoBox.getTop() - h * spreadY,
+                    mVideoBox.getRight() + w * spreadX, mVideoBox.getBottom() + h * spreadY);
             float strength = Math.min(1f, mStrength * 1.25f);
             if (mBefore != null && mMix < 1f) {
                 mPaint.setAlpha(Math.round(255 * strength * (1f - mMix)));
@@ -193,6 +232,16 @@ final class PhoneAmbient {
             }
             mPaint.setAlpha(Math.round(255 * strength * (mBefore != null ? mMix : 1f)));
             canvas.drawBitmap(mNow, null, mRect, mPaint);
+            bloom(canvas);
+        }
+
+        /** Cinema: the same light once more, added on top, so the brightest colours really shine */
+        private void bloom(Canvas canvas) {
+            if (!mCinema || mNow == null) {
+                return;
+            }
+            mBloom.setAlpha(Math.round(255 * 0.38f * (mBefore != null ? mMix : 1f)));
+            canvas.drawBitmap(mNow, null, mRect, mBloom);
         }
 
         @Override

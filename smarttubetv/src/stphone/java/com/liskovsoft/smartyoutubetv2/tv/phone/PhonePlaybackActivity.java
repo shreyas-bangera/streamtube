@@ -2746,9 +2746,11 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             return;
         }
         mAmbient.setStrength(PhoneTweaks.ambientStrength(this));
+        mAmbient.setCinema(PhoneTweaks.ambientCinema(this));
         long now = android.os.SystemClock.uptimeMillis();
         boolean playing = mPlayer.getPlayWhenReady();
-        if (!was || mAmbientAt == 0 || playing && now - mAmbientAt >= 1500) {
+        long every = mAmbient.isCinema() ? 300 : 1500; // cinema follows the picture closely
+        if (!was || mAmbientAt == 0 || playing && now - mAmbientAt >= every) {
             android.graphics.Bitmap frame = mPlayer.videoFrame(32, 18);
             if (frame != null) {
                 mAmbientAt = now;

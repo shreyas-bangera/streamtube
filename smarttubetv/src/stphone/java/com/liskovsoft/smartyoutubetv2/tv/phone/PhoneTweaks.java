@@ -23,6 +23,8 @@ final class PhoneTweaks {
     static final int GLOW_SUBTLE = 0;
     static final int GLOW_BALANCED = 1;
     static final int GLOW_VIVID = 2;
+    /** Cinema: the strongest glow, richer colours following the picture closely, spread wide (like an Ambilight TV) */
+    static final int GLOW_CINEMA = 3;
 
     private PhoneTweaks() {
     }
@@ -93,11 +95,16 @@ final class PhoneTweaks {
     /** The glow's strength (how opaque the video's colours are around it) */
     static float ambientStrength(Context context) {
         int glow = ambientGlow(context);
-        return glow == GLOW_SUBTLE ? 0.34f : glow == GLOW_VIVID ? 0.72f : 0.52f;
+        return glow == GLOW_SUBTLE ? 0.34f : glow == GLOW_VIVID ? 0.72f : glow == GLOW_CINEMA ? 1f : 0.52f;
+    }
+
+    static boolean ambientCinema(Context context) {
+        return ambientGlow(context) == GLOW_CINEMA;
     }
 
     static int glowNameRes(int glow) {
-        return glow == GLOW_SUBTLE ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_subtle
+        return glow == GLOW_CINEMA ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_cinema
+                : glow == GLOW_SUBTLE ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_subtle
                 : glow == GLOW_VIVID ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_vivid
                 : com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_balanced;
     }

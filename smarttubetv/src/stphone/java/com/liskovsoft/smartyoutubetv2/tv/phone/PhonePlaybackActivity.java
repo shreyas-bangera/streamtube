@@ -148,6 +148,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             }
             videoSearchTick();
             sleepTick();
+            shortsVolumeTick();
             keepScreenOnTick();
             keepDetailsClearOfBar();
             // A Short's picture is still over the video: look often, so the video shows the moment it plays
@@ -3405,12 +3406,18 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             }
         });
 
+        // As the YouTube app's Shorts: a heart with the likes, comments with their number, Save, Share
         LinearLayout actions = findViewById(R.id.phone_shorts_actions);
-        addShortsAction(actions, R.id.action_thumbs_up, R.drawable.ic_phone_like, getString(R.string.phone_like));
-        addShortsAction(actions, R.id.action_thumbs_down, R.drawable.ic_phone_dislike, getString(R.string.phone_dislike));
-        addShortsAction(actions, R.id.action_chat, R.drawable.ic_phone_comments, getString(R.string.phone_comments));
-        addShortsAction(actions, R.id.action_share, R.drawable.ic_phone_share, getString(R.string.phone_share));
-        addShortsAction(actions, R.id.action_playlist_add, R.drawable.ic_phone_save, getString(R.string.phone_save));
+        addShortsAction(actions, R.id.action_thumbs_up, R.drawable.ic_phone_heart_o, getString(R.string.phone_like));
+        addShortsAction(actions, R.id.action_chat, R.drawable.ic_phone_comment_o, getString(R.string.phone_comments));
+        addShortsAction(actions, R.id.action_playlist_add, R.drawable.ic_phone_bookmark, getString(R.string.phone_save));
+        addShortsAction(actions, R.id.action_share, R.drawable.ic_phone_share_arrow, getString(R.string.phone_share));
+        // Sound on / off for all the Shorts (as the YouTube app's speaker at the top)
+        ImageView mute = findViewById(R.id.phone_shorts_mute);
+        mute.setOnClickListener(v -> {
+            sShortsMuted = !sShortsMuted;
+            shortsVolumeTick();
+        });
 
         GestureDetector detector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -3589,7 +3596,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         FrameLayout overlay = (FrameLayout) mShorts;
         int size = dp(92);
         ImageView thumb = new ImageView(this);
-        thumb.setImageResource(R.drawable.ic_phone_like);
+        thumb.setImageResource(R.drawable.ic_phone_heart_on); // a heart, as the YouTube app's Shorts
         thumb.setImageTintList(ColorStateList.valueOf(Color.WHITE));
         thumb.setAlpha(0f);
         thumb.setScaleX(0.3f);
@@ -4483,20 +4490,20 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER_HORIZONTAL);
         item.setTag(buttonId);
-        item.setPadding(dp(8), dp(9), dp(8), dp(9));
+        item.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        // As in the YouTube app: plain white icons (no circle behind them), the count under each
+        // As in the YouTube app: plain white line icons (no circle behind them), the count under each
         ImageView image = new ImageView(this);
         image.setImageResource(icon);
-        image.setPadding(dp(2), dp(2), dp(2), dp(2));
+        image.setPadding(dp(1), dp(1), dp(1), dp(1));
         image.setImageTintList(ColorStateList.valueOf(Color.WHITE));
         image.setElevation(dp(2));
-        item.addView(image, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        item.addView(image, new LinearLayout.LayoutParams(dp(32), dp(32)));
 
         TextView text = new TextView(this);
         text.setText(label);
         text.setTextColor(Color.WHITE);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         text.setShadowLayer(4, 0, 1, 0x99000000);
         text.setGravity(Gravity.CENTER);
         text.setVisibility(label != null ? View.VISIBLE : View.GONE);
@@ -4507,6 +4514,29 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
 
         item.setOnClickListener(v -> clickButton(buttonId));
         container.addView(item, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** Sound off for every Short (the speaker at the top), until it's switched on again */
+    private static boolean sShortsMuted;
+    private boolean mMutedApplied;
+    /** The playing Short's number of comments (as the comments card got it), for the rail */
+    private String mShortsCommentCount;
+
+    /** Shorts play muted while the speaker is off; anything else always with sound */
+    private void shortsVolumeTick() {
+        com.google.android.exoplayer2.SimpleExoPlayer exo = exoPlayer();
+        boolean mute = mShortsMode && sShortsMuted;
+        if (exo != null && (mute || mMutedApplied)) {
+            float volume = mute ? 0f : 1f;
+            if (exo.getVolume() != volume) {
+                exo.setVolume(volume);
+            }
+            mMutedApplied = mute;
+        }
+        ImageView button = findViewById(R.id.phone_shorts_mute);
+        if (button != null) {
+            button.setImageResource(sShortsMuted ? R.drawable.ic_phone_speaker_off : R.drawable.ic_phone_speaker);
+        }
     }
 
     private void refreshShorts(Video video) {
@@ -4534,15 +4564,14 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             LinearLayout item = (LinearLayout) actions.getChildAt(i);
             int buttonId = (Integer) item.getTag();
             boolean on = getButtonState(buttonId) == PlayerUI.BUTTON_ON;
-            boolean isRating = buttonId == R.id.action_thumbs_up || buttonId == R.id.action_thumbs_down;
-            ((ImageView) item.getChildAt(0)).setImageTintList(ColorStateList.valueOf(
-                    isRating && on ? getResources().getColor(R.color.phone_accent) : Color.WHITE));
             if (buttonId == R.id.action_thumbs_up) {
-                ((TextView) item.getChildAt(1)).setText(
-                        !TextUtils.isEmpty(video.likeCount) ? video.likeCount : getString(R.string.phone_like));
-            } else if (buttonId == R.id.action_thumbs_down) {
-                ((TextView) item.getChildAt(1)).setText(
-                        !TextUtils.isEmpty(video.dislikeCount) ? video.dislikeCount : getString(R.string.phone_dislike));
+                // Liked: the heart filled (white, as the YouTube app)
+                ((ImageView) item.getChildAt(0)).setImageResource(on ? R.drawable.ic_phone_heart_on : R.drawable.ic_phone_heart_o);
+                String likes = shortCount(video.likeCount);
+                ((TextView) item.getChildAt(1)).setText(!TextUtils.isEmpty(likes) ? likes : getString(R.string.phone_like));
+            } else if (buttonId == R.id.action_chat) {
+                ((TextView) item.getChildAt(1)).setText(!TextUtils.isEmpty(mShortsCommentCount) ? mShortsCommentCount
+                        : getString(R.string.phone_comments));
             }
         }
     }
@@ -5076,6 +5105,10 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         card.setVisibility(key != null || live ? View.VISIBLE : View.GONE);
         title.setText(live ? R.string.phone_live_chat : R.string.phone_comments);
         String shown = live ? null : commentsNumber(count);
+        mShortsCommentCount = shown;
+        if (mShortsMode) {
+            refreshShorts(currentVideo());
+        }
         number.setText(shown);
         number.setVisibility(TextUtils.isEmpty(shown) ? View.GONE : View.VISIBLE);
         if (live || key == null) {

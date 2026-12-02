@@ -372,4 +372,5 @@
     <string name="phone_notify_check_failed">Tidak dapat menyemak sekarang. Cuba lagi nanti.</string>
     <string name="phone_find_failed">Tidak dapat memuatkan sari kata sekarang. Cuba lagi sebentar lagi.</string>
     <string name="phone_history_search">Cari sejarah tontonan</string>
+    <string name="phone_mute">Bunyi hidup atau mati</string>
 </resources>

@@ -436,8 +436,6 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     protected void onPause() {
         super.onPause();
         mResumed = false;
-        mHandler.removeCallbacks(mAmbientLoop);
-        mAmbientLooping = false;
         mHandler.removeCallbacks(mHoldStart);
         mHoldPending = false;
         if (mHoldActive) {
@@ -2749,37 +2747,15 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         }
         mAmbient.setStrength(PhoneTweaks.ambientStrength(this));
         mAmbient.setCinema(PhoneTweaks.ambientCinema(this));
-        if (!was || mAmbientAt == 0) {
-            captureAmbient(); // the first light at once, even paused
-        }
-        // While playing, the glow follows the picture closely on its own quick loop (see mAmbientLoop)
-        if (mPlayer.getPlayWhenReady() && mResumed && !mAmbientLooping) {
-            mAmbientLooping = true;
-            mHandler.post(mAmbientLoop);
-        }
-    }
-
-    /** How often the glow takes the picture while it plays: about ten times a second, in step with the video */
-    private static final long AMBIENT_EVERY_MS = 100;
-    private boolean mAmbientLooping;
-
-    private final Runnable mAmbientLoop = new Runnable() {
-        @Override
-        public void run() {
-            if (mAmbient == null || !mAmbient.isActive() || mPlayer == null || !mPlayer.getPlayWhenReady() || !mResumed) {
-                mAmbientLooping = false; // starts again from the next tick when it's wanted
-                return;
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean playing = mPlayer.getPlayWhenReady();
+        long every = mAmbient.isCinema() ? 300 : 1500; // cinema follows the picture closely
+        if (!was || mAmbientAt == 0 || playing && now - mAmbientAt >= every) {
+            android.graphics.Bitmap frame = mPlayer.videoFrame(32, 18);
+            if (frame != null) {
+                mAmbientAt = now;
+                mAmbient.show(frame);
             }
-            captureAmbient();
-            mHandler.postDelayed(this, AMBIENT_EVERY_MS);
-        }
-    };
-
-    private void captureAmbient() {
-        android.graphics.Bitmap frame = mPlayer != null ? mPlayer.videoFrame(32, 18) : null;
-        if (frame != null) {
-            mAmbientAt = android.os.SystemClock.uptimeMillis();
-            mAmbient.show(frame);
         }
     }
 

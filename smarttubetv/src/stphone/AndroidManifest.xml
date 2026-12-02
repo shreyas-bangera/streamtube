@@ -126,12 +126,14 @@
         </activity>
         <!-- The TV build's other icon: not on phones (Settings › App icon has the phone's choice) -->
         <activity-alias android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivityAlt" tools:node="remove" />
-        <!-- Settings › App icon: StreamTube (the default) or the YouTube logo; the name stays StreamTube -->
+        <!-- Settings › App icon and App name: one of these four is on (see PhoneAppIcon) -->
+<!-- StreamTube's icon and name (the default) -->
         <activity-alias
             android:name="com.liskovsoft.smartyoutubetv2.tv.phone.LauncherStreamTube"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/app_icon"
+            android:roundIcon="@mipmap/app_icon"
             android:label="@string/app_name"
             android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
             <intent-filter>
@@ -142,6 +144,7 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/phone_shortcuts" />
         </activity-alias>
+        <!-- YouTube logo, named StreamTube -->
         <activity-alias
             android:name="com.liskovsoft.smartyoutubetv2.tv.phone.LauncherYouTube"
             android:enabled="false"
@@ -149,6 +152,40 @@
             android:icon="@mipmap/phone_icon_youtube"
             android:roundIcon="@mipmap/phone_icon_youtube"
             android:label="@string/app_name"
+            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/phone_shortcuts" />
+        </activity-alias>
+        <!-- StreamTube's icon, named YouTube -->
+        <activity-alias
+            android:name="com.liskovsoft.smartyoutubetv2.tv.phone.LauncherStreamTubeNamedYouTube"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/app_icon"
+            android:roundIcon="@mipmap/app_icon"
+            android:label="@string/phone_label_youtube"
+            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/phone_shortcuts" />
+        </activity-alias>
+        <!-- YouTube logo, named YouTube -->
+        <activity-alias
+            android:name="com.liskovsoft.smartyoutubetv2.tv.phone.LauncherYouTubeNamedYouTube"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/phone_icon_youtube"
+            android:roundIcon="@mipmap/phone_icon_youtube"
+            android:label="@string/phone_label_youtube"
             android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

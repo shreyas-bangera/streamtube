@@ -414,6 +414,11 @@
     <string name="phone_app_icon">App icon</string>
     <string name="phone_app_icon_streamtube">StreamTube</string>
     <string name="phone_app_icon_youtube">YouTube logo</string>
-    <string name="phone_app_icon_note">Your home screen shows the new icon in a moment. The app is still called StreamTube.</string>
+    <string name="phone_app_icon_note">Your home screen shows the new icon in a moment.</string>
     <string name="phone_tweak_glow_cinema">Cinema</string>
+    <string name="phone_label_youtube" translatable="false">YouTube</string>
+    <string name="phone_app_name">App name</string>
+    <string name="phone_app_name_streamtube">StreamTube</string>
+    <string name="phone_app_name_youtube">YouTube</string>
+    <string name="phone_app_name_note">Your home screen shows the new name in a moment.</string>
 </resources>

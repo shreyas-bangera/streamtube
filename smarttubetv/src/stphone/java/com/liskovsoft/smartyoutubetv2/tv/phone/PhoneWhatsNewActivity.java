@@ -35,7 +35,7 @@ public class PhoneWhatsNewActivity extends PhoneActivity {
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
         hero.setPadding(px(d, 24), px(d, 16), px(d, 24), px(d, 20));
         android.widget.ImageView mark = new android.widget.ImageView(this);
-        mark.setImageResource(R.drawable.ic_phone_brand);
+        mark.setImageResource(PhoneAppIcon.brandRes(this));
         hero.addView(mark, new LinearLayout.LayoutParams(px(d, 56), px(d, 56)));
         TextView heading = new TextView(this);
         heading.setText(R.string.phone_whats_new_title);

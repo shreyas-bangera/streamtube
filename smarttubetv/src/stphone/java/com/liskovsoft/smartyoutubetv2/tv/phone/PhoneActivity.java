@@ -24,6 +24,13 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  * but shows the system bars and lays the content out edge to edge.
  */
 public abstract class PhoneActivity extends MotherActivity {
+    /** The screen's layout is in: its app mark and name follow Settings › App icon / App name */
+    @Override
+    public void onContentChanged() {
+        super.onContentChanged();
+        PhoneAppIcon.applyTo(getWindow().getDecorView());
+    }
+
     protected RecyclerView mList;
     protected FeedAdapter mAdapter;
     private View mProgressBar;

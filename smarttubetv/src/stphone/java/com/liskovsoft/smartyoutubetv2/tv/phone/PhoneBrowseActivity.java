@@ -1817,6 +1817,8 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
                 R.drawable.ic_phone_brightness, this::pickTheme));
         items.add(PhoneSetting.dropDown(getString(R.string.phone_app_icon), getString(PhoneAppIcon.nameRes(PhoneAppIcon.get(this))),
                 R.drawable.ic_phone_play, this::pickAppIcon));
+        items.add(PhoneSetting.dropDown(getString(R.string.phone_app_name), getString(PhoneAppIcon.appNameRes(PhoneAppIcon.getName(this))),
+                R.drawable.ic_phone_tune, this::pickAppName));
         addEngineSetting(items, engine, R.string.settings_main_ui);
         addEngineSetting(items, engine, R.string.settings_language_country);
 
@@ -1976,11 +1978,31 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
                 sheet.dismiss();
                 if (icon != current) {
                     PhoneAppIcon.set(this, icon);
+                    PhoneAppIcon.applyTo(getWindow().getDecorView()); // the top bar's mark now
                     android.widget.Toast.makeText(this, R.string.phone_app_icon_note, android.widget.Toast.LENGTH_LONG).show();
                     refreshSettingsRows();
                 }
             });
             sheet.addView(row);
+        }
+        sheet.show();
+    }
+
+    /** Settings › App name: StreamTube or YouTube under the home screen icon (and in the top bar) */
+    private void pickAppName(View anchor) {
+        int current = PhoneAppIcon.getName(this);
+        PhonePlayerSheet.Sheet sheet = new PhonePlayerSheet.Sheet(this, getString(R.string.phone_app_name));
+        for (int name : new int[] {PhoneAppIcon.STREAMTUBE, PhoneAppIcon.YOUTUBE}) {
+            sheet.addRow(0, getString(PhoneAppIcon.appNameRes(name)), null,
+                    name == current, () -> {
+                        sheet.dismiss();
+                        if (name != current) {
+                            PhoneAppIcon.setName(this, name);
+                            PhoneAppIcon.applyTo(getWindow().getDecorView());
+                            android.widget.Toast.makeText(this, R.string.phone_app_name_note, android.widget.Toast.LENGTH_LONG).show();
+                            refreshSettingsRows();
+                        }
+                    });
         }
         sheet.show();
     }

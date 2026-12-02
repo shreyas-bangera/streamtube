@@ -390,6 +390,10 @@
     <string name="phone_app_icon">Ícone do app</string>
     <string name="phone_app_icon_streamtube">StreamTube</string>
     <string name="phone_app_icon_youtube">Logo do YouTube</string>
-    <string name="phone_app_icon_note">A tela inicial mostra o novo ícone em instantes. O app continua se chamando StreamTube.</string>
+    <string name="phone_app_icon_note">A tela inicial mostra o novo ícone em instantes.</string>
     <string name="phone_tweak_glow_cinema">Cinema</string>
+    <string name="phone_app_name">Nome do app</string>
+    <string name="phone_app_name_streamtube">StreamTube</string>
+    <string name="phone_app_name_youtube">YouTube</string>
+    <string name="phone_app_name_note">A tela inicial mostra o novo nome em instantes.</string>
 </resources>

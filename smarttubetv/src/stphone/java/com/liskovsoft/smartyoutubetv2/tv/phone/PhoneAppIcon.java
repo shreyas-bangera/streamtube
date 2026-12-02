@@ -113,7 +113,27 @@ final class PhoneAppIcon {
         }
         View name = root.findViewWithTag("phone_brand_name");
         if (name instanceof TextView) {
-            ((TextView) name).setText(getName(context) == YOUTUBE ? R.string.phone_label_youtube : R.string.phone_brand_name);
+            TextView text = (TextView) name;
+            boolean youtube = getName(context) == YOUTUBE;
+            text.setText(youtube ? R.string.phone_label_youtube : R.string.phone_brand_name);
+            // Named YouTube: the logo and the word sized and spaced as the YouTube app's top bar (the word as tall as
+            // about half the logo's width, a small gap, slightly wider letters)
+            if (text.getTag(R.id.phone_brand_size) == null) {
+                text.setTag(R.id.phone_brand_size, new float[] {text.getTextSize(), text.getLetterSpacing()});
+            }
+            float[] original = (float[]) text.getTag(R.id.phone_brand_size);
+            float density = context.getResources().getDisplayMetrics().scaledDensity;
+            text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, youtube ? 16f * density : original[0]);
+            text.setLetterSpacing(youtube ? 0.06f : original[1]);
+            if (text.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+                android.view.ViewGroup.MarginLayoutParams params = (android.view.ViewGroup.MarginLayoutParams) text.getLayoutParams();
+                int gap = youtube ? Math.round(3 * context.getResources().getDisplayMetrics().density) : 0;
+                if (params.getMarginStart() != gap) {
+                    params.setMarginStart(gap);
+                    text.setLayoutParams(params);
+                }
+            }
+            text.setTranslationY(youtube ? context.getResources().getDisplayMetrics().density : 0f);
         }
     }
 }

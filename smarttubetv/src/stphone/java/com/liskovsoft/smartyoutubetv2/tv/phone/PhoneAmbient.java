@@ -165,7 +165,9 @@ final class PhoneAmbient {
             }
             mMix = 0f;
             mAnimator = ValueAnimator.ofFloat(0f, 1f);
-            mAnimator.setDuration(mCinema ? 420 : 1100); // cinema follows the picture closely
+            // A short blend: new pictures come about ten times a second, so the light moves with the video (a long
+            // fade made it trail behind)
+            mAnimator.setDuration(mCinema ? 110 : 160);
             mAnimator.setInterpolator(new DecelerateInterpolator());
             mAnimator.addUpdateListener(a -> {
                 mMix = (float) a.getAnimatedValue();

@@ -343,7 +343,6 @@
     <string name="phone_open">Buka</string>
     <string name="phone_playlist_remove_library">Alih keluar daripada pustaka</string>
     <string name="phone_bell_all_about">Setiap muat naik baharu, termasuk Shorts</string>
-<<<<<<< HEAD
     <string name="phone_bell_personalized_about">Video baharu dan siaran langsung, serta Shorts melainkan dimatikan dalam Tetapan</string>
     <string name="phone_bell_none_about">Tiada pemberitahuan daripada saluran ini</string>
     <string name="phone_find">Cari dalam video</string>
@@ -372,8 +371,4 @@
     <string name="phone_notify_check_none">Tiada muat naik baharu</string>
     <string name="phone_notify_check_failed">Tidak dapat menyemak sekarang. Cuba lagi nanti.</string>
     <string name="phone_find_failed">Tidak dapat memuatkan sari kata sekarang. Cuba lagi sebentar lagi.</string>
-=======
-    <string name="phone_bell_personalized_about">Video baharu dan siaran langsung, tanpa Shorts</string>
-    <string name="phone_bell_none_about">Tiada pemberitahuan daripada saluran ini</string>
->>>>>>> origin/main
 </resources>

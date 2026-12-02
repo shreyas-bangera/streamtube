@@ -473,8 +473,11 @@ public class PhoneDialogActivity extends MotherActivity implements AppDialogView
         mTitle.setText(page.title);
         mTitle.setVisibility(TextUtils.isEmpty(page.title) ? View.INVISIBLE : View.VISIBLE);
         mBack.setVisibility(mStack.size() > 1 ? View.VISIBLE : View.GONE);
-        if (page.comments != null && !mSide && PhonePlaybackActivity.wantsSideSheet()) {
-            enterSide();
+        if (page.comments != null && !mSide) {
+            int sideWidth = PhonePlaybackActivity.sideSheetWidth();
+            if (sideWidth > 0) {
+                enterSide(sideWidth);
+            }
         }
         renderCommentsHeader(page);
         renderComposer(page);
@@ -543,11 +546,9 @@ public class PhoneDialogActivity extends MotherActivity implements AppDialogView
      * As the YouTube app in full screen: the comments take the right of the screen from top to bottom (rounded on
      * the video's side), the video plays on at the left with its controls, and a tap there reaches the player.
      */
-    private void enterSide() {
+    private void enterSide(int width) {
         mSide = true;
         float density = getResources().getDisplayMetrics().density;
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int width = Math.min((int) (screenWidth * 0.5f), Math.max((int) (340 * density), (int) (screenWidth * 0.4f)));
 
         Window window = getWindow();
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -604,6 +605,10 @@ public class PhoneDialogActivity extends MotherActivity implements AppDialogView
         mChips.addView(chip(R.string.phone_comments_newest, true));
         sheet.addView(mChips, sheet.indexOfChild(header) + 1, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // The comment bar: just the field and send, the whole width (no picture: the panel is narrow)
+        mComposerAvatar.setVisibility(View.GONE);
+        mComposerInput.setMaxLines(3);
 
         PhonePlaybackActivity.setSidePanel(width);
     }
@@ -681,6 +686,7 @@ public class PhoneDialogActivity extends MotherActivity implements AppDialogView
             return;
         }
         mComposer.setVisibility(View.VISIBLE);
+        mComposerAvatar.setVisibility(mSide ? View.GONE : View.VISIBLE);
         com.liskovsoft.mediaserviceinterfaces.oauth.Account account =
                 com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.instance().getSelectedAccount();
         boolean signedIn = account != null && !account.isEmpty();

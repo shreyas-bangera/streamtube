@@ -769,11 +769,22 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     private int mSidePanel;
     private boolean mSideApplied;
 
-    /** Comments open beside the video (not over it) when the player is in full screen */
-    static boolean wantsSideSheet() {
+    /**
+     * Comments open beside the video (not over it) when the player is in full screen: the panel's width in pixels, as
+     * the YouTube app's (about two fifths of the screen); 0 when they open as the usual sheet
+     */
+    static int sideSheetWidth() {
         PhonePlaybackActivity activity = sInstance != null ? sInstance.get() : null;
-        return activity != null && !activity.isFinishing() && !activity.mStopped && !activity.isPip() && !activity.mPortrait
-                && !activity.mShortsMode && activity.mVideoBox != null;
+        if (activity == null || activity.isFinishing() || activity.mStopped || activity.isPip() || activity.mPortrait
+                || activity.mShortsMode || activity.mRoot == null) {
+            return 0;
+        }
+        int screen = Math.max(activity.mRoot.getWidth(), activity.getWindow().getDecorView().getWidth());
+        if (screen <= 0) {
+            return 0;
+        }
+        float density = activity.getResources().getDisplayMetrics().density;
+        return Math.min((int) (screen * 0.5f), Math.max((int) (360 * density), (int) (screen * 0.4f)));
     }
 
     /** The comments panel opened (its width) or closed (0): the video moves left of it, with the glow around it */
@@ -5511,6 +5522,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             public void setVideoRightMargin(int px) {
                 if (mVideoBox == null || !(mVideoBox.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
                     return;
+                }
+                if (mSideApplied) {
+                    px = Math.max(px, mSidePanel); // the full screen comments keep their room
                 }
                 ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mVideoBox.getLayoutParams();
                 if (params.rightMargin != px) {

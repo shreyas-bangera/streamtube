@@ -387,4 +387,8 @@
     <string name="phone_notify_older">Mais antigas</string>
     <string name="phone_notify_turn_off">Desativar notificações deste canal</string>
     <string name="phone_notify_hide">Ocultar esta notificação</string>
+    <string name="phone_app_icon">Ícone do app</string>
+    <string name="phone_app_icon_streamtube">StreamTube</string>
+    <string name="phone_app_icon_youtube">Logo do YouTube</string>
+    <string name="phone_app_icon_note">A tela inicial mostra o novo ícone em instantes. O app continua se chamando StreamTube.</string>
 </resources>

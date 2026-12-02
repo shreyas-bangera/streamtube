@@ -4440,7 +4440,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         }
 
         final androidx.core.app.NotificationCompat.Builder builder = new androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL)
-                .setSmallIcon(R.drawable.ic_phone_play)
+                .setSmallIcon(PhoneAppIcon.notificationIcon(this))
                 .setContentTitle(video.getTitle())
                 .setContentText(video.getAuthor())
                 .setContentIntent(contentIntent)

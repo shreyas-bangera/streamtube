@@ -116,10 +116,48 @@
 
         <!-- Launcher activity: portrait, and the app shortcuts (long press the icon) -->
         <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" android:screenOrientation="portrait" tools:replace="android:screenOrientation">
+            <!-- The home screen icon comes from one of the two aliases below (Settings › App icon), not from here -->
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The TV build's other icon: not on phones (Settings › App icon has the phone's choice) -->
+        <activity-alias android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivityAlt" tools:node="remove" />
+        <!-- Settings › App icon: StreamTube (the default) or the YouTube logo; the name stays StreamTube -->
+        <activity-alias
+            android:name="com.liskovsoft.smartyoutubetv2.tv.phone.LauncherStreamTube"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/app_icon"
+            android:label="@string/app_name"
+            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/phone_shortcuts" />
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name="com.liskovsoft.smartyoutubetv2.tv.phone.LauncherYouTube"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/phone_icon_youtube"
+            android:roundIcon="@mipmap/phone_icon_youtube"
+            android:label="@string/app_name"
+            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/phone_shortcuts" />
+        </activity-alias>
         <!-- The TV screens and the TV launcher's entry points. The phone has its own screen for each of them (see
              PhoneApplication) and nothing opens these, so they are left out of the phone build. The one TV screen still
              used is the web browser (links from settings pages). -->

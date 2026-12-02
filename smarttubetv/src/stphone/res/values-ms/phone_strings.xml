@@ -380,4 +380,8 @@
     <string name="phone_notify_older">Lebih lama</string>
     <string name="phone_notify_turn_off">Matikan pemberitahuan daripada saluran ini</string>
     <string name="phone_notify_hide">Sembunyikan pemberitahuan ini</string>
+    <string name="phone_app_icon">Ikon aplikasi</string>
+    <string name="phone_app_icon_streamtube">StreamTube</string>
+    <string name="phone_app_icon_youtube">Logo YouTube</string>
+    <string name="phone_app_icon_note">Skrin utama akan menunjukkan ikon baharu sebentar lagi. Aplikasi masih bernama StreamTube.</string>
 </resources>

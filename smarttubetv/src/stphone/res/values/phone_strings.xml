@@ -411,4 +411,8 @@
     <string name="phone_notify_older">Older</string>
     <string name="phone_notify_turn_off">Turn off notifications from this channel</string>
     <string name="phone_notify_hide">Hide this notification</string>
+    <string name="phone_app_icon">App icon</string>
+    <string name="phone_app_icon_streamtube">StreamTube</string>
+    <string name="phone_app_icon_youtube">YouTube logo</string>
+    <string name="phone_app_icon_note">Your home screen shows the new icon in a moment. The app is still called StreamTube.</string>
 </resources>

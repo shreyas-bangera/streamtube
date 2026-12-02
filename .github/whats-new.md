@@ -1,2 +1,7 @@
+- Videos no longer freeze a minute in — Playback was updated to keep up with YouTube's latest changes, so videos play past the one-minute mark without stopping.
+- Your own Shorts — When you're signed in, the Shorts tab now shows your personal Shorts feed, with the latest Shorts from channels you subscribe to mixed in.
+- Shorts on Home — Home now always shows a row of Shorts after the first videos, like the YouTube app (unless you've hidden Shorts from Home in Settings).
+- Full screen buttons — In full screen, like, dislike, comments, save and share are now right under the seek bar. Comments open beside the video so it keeps playing.
+- Screen stays on — The screen no longer turns off while a video is playing. It goes back to normal when you pause.
 - Search inside a video — Tap the search button under the video and type a word: every moment it's said is listed and marked in yellow on the seek bar. Tap one to jump straight there. It shows on videos that have captions.
 - Notifications for new uploads, Shorts too — New videos, live streams and Shorts from the channels you follow now arrive even when StreamTube is closed, checked every 30 minutes. Shorts can be switched off in Settings › Notifications, where you can also let the check run past battery saving.

@@ -538,6 +538,67 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         mShortsInPairs = inPairs;
     }
 
+    // region History, as the YouTube app's
+
+    public static final int HISTORY_ALL = 0;
+    public static final int HISTORY_VIDEOS = 1;
+    public static final int HISTORY_SHORTS = 2;
+    private boolean mHistory;
+    private int mHistoryKind = HISTORY_ALL;
+    private Group mHistoryShorts;
+
+    /**
+     * History (compact rows): the Shorts watched in one shelf of tall tiles at the top, the videos as rows under it;
+     * with Videos only rows, with Shorts only tiles, two by two. The search box's words are the filter.
+     */
+    public void setHistory(boolean history) {
+        if (history != mHistory) {
+            mHistory = history;
+            mHistoryKind = HISTORY_ALL;
+            mHistoryShorts = null;
+            rebuild();
+        }
+    }
+
+    public void setHistoryKind(int kind) {
+        if (kind != mHistoryKind) {
+            mHistoryKind = kind;
+            rebuild();
+        }
+    }
+
+    private void addHistory(List<Object> items) {
+        List<Video> shorts = new ArrayList<>();
+        List<Video> videos = new ArrayList<>();
+        for (Group group : mGroups) {
+            for (Video video : group.videos) {
+                if (video == null || mFilter != null && !mFilter.accept(video)) {
+                    continue;
+                }
+                (video.isShorts ? shorts : videos).add(video);
+            }
+        }
+        if (mHistoryKind != HISTORY_VIDEOS && !shorts.isEmpty()) {
+            if (mHistoryShorts == null || !mHistoryShorts.videos.equals(shorts)) {
+                VideoGroup ref = VideoGroup.from(new ArrayList<>(shorts), null, -1);
+                mHistoryShorts = new Group(ref);
+                mHistoryShorts.videos.addAll(shorts);
+            }
+            if (mHistoryKind == HISTORY_SHORTS) {
+                for (Video video : shorts) {
+                    items.add(mHistoryShorts.tile(video));
+                }
+            } else {
+                items.add(mHistoryShorts.shelf);
+            }
+        }
+        if (mHistoryKind != HISTORY_SHORTS) {
+            items.addAll(videos);
+        }
+    }
+
+    // endregion
+
     /** The Shorts were found (video.isShorts set): they move into tiles */
     public void refresh() {
         rebuild();
@@ -581,6 +642,8 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             items.addAll(mSettings);
         } else if (mMode == MODE_MUSIC) {
             items.addAll(mMusic.build(mGroups));
+        } else if (mHistory) {
+            addHistory(items);
         } else {
             for (Group group : mGroups) {
                 if (group.videos.isEmpty()) {

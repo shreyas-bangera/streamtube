@@ -122,7 +122,7 @@ index 80664e5..761c9eb 100644
       * Constant used in {@link AuthApi}
       */
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
-index ad4bafa..7862a39 100644
+index ad4bafa..6dc2664 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
 @@ -14,6 +14,8 @@ import com.liskovsoft.youtubeapi.next.v2.gen.getItems
@@ -146,27 +146,52 @@ index ad4bafa..7862a39 100644
      private fun getSubscribedChannelsWeb(): MediaGroup? {
          val options = MediaGroupOptions.create(MediaGroup.TYPE_CHANNEL_UPLOADS)
          val guideResult = mBrowseApi.getGuideResult(PostDataHelper.createQueryWeb(""))
-@@ -143,6 +150,19 @@ internal open class BrowseService2 {
-         return getShortsWeb()
+@@ -140,7 +147,43 @@ internal open class BrowseService2 {
      }
  
+     fun getShorts2(): MediaGroup? {
+-        return getShortsWeb()
++        return getShortsWeb(isSigned())
++    }
++
++    /** Phone: the Shorts feed is the account's own (as in the YouTube app) when signed in; the general one otherwise */
++    private fun isSigned(): Boolean {
++        return try {
++            com.liskovsoft.youtubeapi.service.YouTubeSignInService.instance().isSigned
++        } catch (e: Exception) {
++            false
++        }
++    }
++
++    /** The feed being continued was loaded with the account (its next pages are asked for the same way) */
++    @Volatile private var mShortsAuth = false
++    /** The subscriptions' latest Shorts still to be mixed in (into the feed's second page, once per feed) */
++    @Volatile private var mSubsShortsPending = false
++
 +    /**
 +     * Phone: just the first Short (one request) so playback starts right away.
 +     * The rest of the feed arrives as an ordinary continuation of this group.
 +     */
 +    fun getShortsFirst(): MediaGroup? {
-+        val firstResult = mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery())
++        val auth = isSigned()
++        var usedAuth = auth
++        var first = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery()), auth)
++        if (first == null && auth) {
++            // the account's feed didn't come: the general one rather than nothing
++            first = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery()), false)
++            usedAuth = false
++        }
++        mShortsAuth = usedAuth
++        mSubsShortsPending = auth
 +
-+        return RetrofitHelper.get(firstResult, false)?.let { firstItem ->
++        return first?.let { firstItem ->
 +            ShortsMediaGroup(mutableListOf<MediaItem?>(ShortsMediaItem(null, firstItem)), firstItem.getContinuationToken(),
 +                MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))
 +        }
-+    }
-+
-     private fun getShortsWeb(auth: Boolean = false): MediaGroup? {
-         val firstResult = mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery())
+     }
  
-@@ -243,20 +263,25 @@ internal open class BrowseService2 {
+     private fun getShortsWeb(auth: Boolean = false): MediaGroup? {
+@@ -243,20 +286,25 @@ internal open class BrowseService2 {
  
          val continuation = mBrowseApi?.getReelContinuationResult(BrowseApiHelper.getReelContinuationQuery(AppClient.WEB, continuationKey))
  
@@ -201,6 +226,57 @@ index ad4bafa..7862a39 100644
 +            ShortsMediaGroup(result, sequence.getContinuationToken(), MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))
          }
      }
+ 
+@@ -423,7 +471,7 @@ internal open class BrowseService2 {
+ 
+     fun continueGroup(group: MediaGroup?): MediaGroup? {
+         return when (group) {
+-            is ShortsMediaGroup -> continueShortsWeb(group.nextPageKey)
++            is ShortsMediaGroup -> continueShortsPhone(group.nextPageKey)
+             is ShelfSectionMediaGroup -> continueGroupTV(group)
+             is BrowseMediaGroupTV, is MergedMediaGroup -> continueGroupTV(group)
+             is WatchNexContinuationMediaGroup -> continueGroupTV(group)
+@@ -580,6 +628,41 @@ internal open class BrowseService2 {
+         }
+     }
+ 
++    /**
++     * Phone: the feed's next page, asked for as its first one was (with the account when signed in). Into the second
++     * page go the latest Shorts of subscribed channels, one after every two of the feed, as the YouTube app mixes them.
++     */
++    private fun continueShortsPhone(continuationKey: String?): MediaGroup? {
++        val auth = mShortsAuth
++        val subs = if (mSubsShortsPending) {
++            mSubsShortsPending = false
++            SHORTS_POOL.submit<List<MediaItem?>?> { try { getShortsTV()?.mediaItems } catch (e: Exception) { null } }
++        } else null
++
++        val page = continueShortsWeb(continuationKey, auth) ?: if (auth) continueShortsWeb(continuationKey, false) else null
++
++        val subItems = try { subs?.get(15, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { null }
++        if (page == null || subItems.isNullOrEmpty()) {
++            return page
++        }
++
++        val seen = page.mediaItems?.mapNotNull { it?.videoId }?.toMutableSet() ?: mutableSetOf()
++        val fromSubs = subItems.filter { val id = it?.videoId; id != null && seen.add(id) }.take(10)
++        val merged = mutableListOf<MediaItem?>()
++        var next = 0
++        page.mediaItems?.forEachIndexed { index, item ->
++            merged.add(item)
++            if (index % 2 == 1 && next < fromSubs.size) {
++                merged.add(fromSubs[next++])
++            }
++        }
++        while (next < fromSubs.size) {
++            merged.add(fromSubs[next++])
++        }
++
++        return ShortsMediaGroup(merged, page.nextPageKey, MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))
++    }
++
+     private fun getSubscribedShortsWeb(): List<MediaItem?>? {
+         val browseResult = mBrowseApi.getBrowseResult(BrowseApiHelper.getSubscriptionsQuery(AppClient.WEB))
  
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/chat/LiveChatWriter.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/chat/LiveChatWriter.kt
 new file mode 100644

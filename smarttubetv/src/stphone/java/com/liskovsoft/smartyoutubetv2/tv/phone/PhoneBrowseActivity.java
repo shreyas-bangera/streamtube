@@ -1693,6 +1693,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             refreshSettingsRows();
         }));
         if (PhoneNewVideos.isEnabled(this)) {
+<<<<<<< HEAD
             items.add(PhoneSetting.toggle(getString(R.string.phone_notify_shorts), PhoneNewVideos.isShortsOn(this), R.drawable.ic_phone_shorts, () -> {
                 PhoneNewVideos.setShortsOn(this, !PhoneNewVideos.isShortsOn(this));
                 refreshSettingsRows();
@@ -1706,6 +1707,10 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
                     R.drawable.ic_phone_update, () -> PhoneNewVideos.askUnrestricted(this))
                     .summary(getString(R.string.phone_notify_background_summary)));
             items.add(PhoneSetting.row(getString(R.string.phone_notify_check_now), R.drawable.ic_phone_search, this::checkNewVideosNow));
+=======
+            items.add(PhoneSetting.row(getString(R.string.phone_channel_notifications), R.drawable.ic_phone_bell_on,
+                    () -> PhoneChannelBells.show(this)).summary(getString(R.string.phone_channel_notifications_summary)));
+>>>>>>> origin/main
         }
 
         // What's shown: skipping sponsors, better titles, search

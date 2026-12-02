@@ -111,6 +111,7 @@ final class PhoneNewVideos {
         return set(context, KEY_ALL).contains(channelId) ? BELL_ALL : BELL_PERSONALIZED;
     }
 
+<<<<<<< HEAD
     private static final String KEY_SHORTS = "shorts";
 
     /** Settings › Notifications › Shorts: Personalised channels' Shorts too (on by default) */
@@ -128,6 +129,8 @@ final class PhoneNewVideos {
         return bell == BELL_ALL || (bell == BELL_PERSONALIZED && isShortsOn(context));
     }
 
+=======
+>>>>>>> origin/main
     static boolean isBellOn(Context context, String channelId) {
         return bell(context, channelId) != BELL_NONE;
     }
@@ -292,8 +295,15 @@ final class PhoneNewVideos {
             // Shorts too, unless they're switched off (Settings › Notifications) or the channel's bell says otherwise.
             long published = item.published;
             boolean recent = published <= 0 || (published > lastCheck - RECENT_MARGIN_MS && published > now - MAX_AGE_MS);
+<<<<<<< HEAD
             if (!seen.contains(id) && recent && (!item.isShort || wantsShorts(app, item.channelId))) {
                 fresh.add(item.toVideo());
+=======
+            // (a channel whose bell is on All brings its Shorts too)
+            boolean shortOk = !item.isShorts() || bell(app, item.getChannelId()) == BELL_ALL;
+            if (!seen.contains(id) && recent && shortOk && !item.isUpcoming()) {
+                fresh.add(Video.from(item));
+>>>>>>> origin/main
             }
         }
 

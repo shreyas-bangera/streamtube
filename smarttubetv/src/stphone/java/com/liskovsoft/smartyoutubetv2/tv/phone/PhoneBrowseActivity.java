@@ -1451,6 +1451,18 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             return;
         }
 
+        if (isHomeFeed() && group.getVideos() != null) {
+            // The account's own Home Shorts: starting points of the personal Shorts feed
+            List<Video> homeShorts = new ArrayList<>();
+            boolean shelf = group.isShorts();
+            for (Video video : group.getVideos()) {
+                if (video != null && (shelf || video.isShorts)) {
+                    video.isShorts = true;
+                    homeShorts.add(video);
+                }
+            }
+            PhoneShortsQueue.rememberHomeShorts(homeShorts);
+        }
         mAdapter.update(group);
         addHomeShortsIfMissing();
         checkScrollEndLater();

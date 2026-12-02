@@ -428,6 +428,65 @@ final class PhoneNewVideos {
         return items;
     }
 
+    private static List<Video> sSubShorts;
+    private static long sSubShortsAt;
+
+    /**
+     * The latest Shorts of the subscribed channels (their public feeds, as the new video check reads them), newest
+     * first, from the last few weeks. Kept for half an hour. Empty when the channels aren't known (signed out).
+     */
+    static List<Video> subscriptionShorts(Context context) {
+        Context app = context.getApplicationContext();
+        synchronized (PhoneNewVideos.class) {
+            if (sSubShorts != null && System.currentTimeMillis() - sSubShortsAt < 30 * 60 * 1000L) {
+                return new ArrayList<>(sSubShorts);
+            }
+        }
+        try {
+            if (YouTubeServiceManager.instance().getSignInService().isSigned()) {
+                refreshChannels(app, false);
+            }
+        } catch (Throwable e) {
+            Log.e(TAG, "channels: " + e);
+        }
+        String[] channels = channels(app);
+        List<Entry2> shorts = new ArrayList<>();
+        long since = System.currentTimeMillis() - 45L * 24 * 60 * 60 * 1000;
+        if (channels.length > 0) {
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+            List<java.util.concurrent.Future<List<Entry2>>> jobs = new ArrayList<>();
+            for (String channel : channels) {
+                jobs.add(pool.submit(() -> readFeed(channel)));
+            }
+            for (java.util.concurrent.Future<List<Entry2>> job : jobs) {
+                try {
+                    List<Entry2> found = job.get(20, TimeUnit.SECONDS);
+                    if (found != null) {
+                        for (Entry2 entry : found) {
+                            if (entry.isShort && entry.videoId != null && (entry.published <= 0 || entry.published > since)) {
+                                shorts.add(entry);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    // that channel's Shorts next time
+                }
+            }
+            pool.shutdownNow();
+        }
+        java.util.Collections.sort(shorts, (a, b) -> Long.compare(b.published, a.published));
+        List<Video> videos = new ArrayList<>();
+        for (Entry2 entry : shorts) {
+            videos.add(entry.toVideo());
+        }
+        Log.d("PhoneShorts", "subscriptions' Shorts: " + videos.size() + " from " + channels.length + " channels");
+        synchronized (PhoneNewVideos.class) {
+            sSubShorts = videos;
+            sSubShortsAt = System.currentTimeMillis();
+        }
+        return new ArrayList<>(videos);
+    }
+
     private static final java.util.regex.Pattern ENTRY = java.util.regex.Pattern.compile("<entry>(.*?)</entry>", java.util.regex.Pattern.DOTALL);
 
     /** One channel's feed: its latest 15 uploads */

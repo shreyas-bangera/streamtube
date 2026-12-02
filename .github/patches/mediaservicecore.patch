@@ -24,7 +24,7 @@ index 4247477..4a7f5da 100644
 +    Observable<Void> deleteCommentObserve(String videoId, String commentId);
  }
 diff --git a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java b/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java
-index 490fd9c..1e5efbe 100644
+index 490fd9c..7e05d99 100644
 --- a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java
 +++ b/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/ContentService.java
 @@ -19,6 +19,8 @@ public interface ContentService {
@@ -36,6 +36,18 @@ index 490fd9c..1e5efbe 100644
      MediaGroup getSubscribedChannelsByNewContent();
      MediaGroup getSubscribedChannelsByName();
      MediaGroup getSubscribedChannelsByLastViewed();
+@@ -48,6 +50,11 @@ public interface ContentService {
+     Observable<List<MediaGroup>> getHomeObserve();
+     Observable<List<MediaGroup>> getTrendingObserve();
+     Observable<MediaGroup> getShortsObserve();
++    /**
++     * Phone: the Shorts YouTube plays after this one (as when it's opened in the Shorts player), with the next pages
++     * as an ordinary continuation. A personal feed grows from the Shorts of the user's own channels this way.
++     */
++    Observable<MediaGroup> getShortsFromObserve(String videoId);
+     Observable<List<MediaGroup>> getKidsHomeObserve();
+     Observable<List<MediaGroup>> getSportsObserve();
+     Observable<List<MediaGroup>> getLiveObserve();
 diff --git a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/data/ChatItem.java b/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/data/ChatItem.java
 index 439ba76..829b096 100644
 --- a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/data/ChatItem.java
@@ -122,7 +134,7 @@ index 80664e5..761c9eb 100644
       * Constant used in {@link AuthApi}
       */
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
-index ad4bafa..ed0bbb3 100644
+index ad4bafa..bcf7ffe 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
 @@ -14,6 +14,8 @@ import com.liskovsoft.youtubeapi.next.v2.gen.getItems
@@ -146,7 +158,7 @@ index ad4bafa..ed0bbb3 100644
      private fun getSubscribedChannelsWeb(): MediaGroup? {
          val options = MediaGroupOptions.create(MediaGroup.TYPE_CHANNEL_UPLOADS)
          val guideResult = mBrowseApi.getGuideResult(PostDataHelper.createQueryWeb(""))
-@@ -140,7 +147,63 @@ internal open class BrowseService2 {
+@@ -140,7 +147,64 @@ internal open class BrowseService2 {
      }
  
      fun getShorts2(): MediaGroup? {
@@ -175,43 +187,44 @@ index ad4bafa..ed0bbb3 100644
 +     * The rest of the feed arrives as an ordinary continuation of this group.
 +     */
 +    fun getShortsFirst(): MediaGroup? {
-+        val signed = isSigned()
-+        mPendingSubShorts.clear()
-+
-+        if (signed) {
-+            // Personal Shorts: the subscriptions' latest Shorts first, then a feed grown from them (YouTube's Shorts
-+            // that follow the first of them), with the others mixed in as it goes. YouTube's own "for you" sequence
-+            // doesn't follow the account here (it came back the same as signed out).
-+            val subs = try { getShortsTV()?.mediaItems?.filter { it?.videoId != null } } catch (e: Exception) { null }
-+            android.util.Log.d("PhoneShorts", "feed: signed in, subscriptions' Shorts: ${subs?.size ?: -1}")
-+            if (!subs.isNullOrEmpty()) {
-+                val first = subs[0]!!
-+                val seed = first.videoId!!
-+                val seeded = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, seed, SEEDED_PARAMS)), true)
-+                    ?: RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, seed, SEEDED_PARAMS)), false)
-+                val token = seeded?.getContinuationToken()
-+                android.util.Log.d("PhoneShorts", "feed: grown from $seed: " + (if (token != null) "yes" else "no"))
-+                if (token != null) {
-+                    mShortsAuth = true
-+                    mPendingSubShorts.addAll(subs.drop(1).take(30))
-+                    return ShortsMediaGroup(mutableListOf(first), token, MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))
-+                }
-+            }
-+        }
-+
-+        // Signed out (or nothing from the account): YouTube's general Shorts feed
-+        android.util.Log.d("PhoneShorts", "feed: general")
++        // (Signed in, the phone builds a personal feed itself: its channels' Shorts and getShortsFrom)
 +        mShortsAuth = false
++        mPendingSubShorts.clear()
 +        val first = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery()), false)
 +
 +        return first?.let { firstItem ->
 +            ShortsMediaGroup(mutableListOf<MediaItem?>(ShortsMediaItem(null, firstItem)), firstItem.getContinuationToken(),
 +                MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))
 +        }
++    }
++
++    /**
++     * Phone: the Shorts that follow this one in the Shorts player (YouTube's sequence for it), first page and next
++     * pages. With the account when signed in, else without.
++     */
++    fun getShortsFrom(videoId: String?): MediaGroup? {
++        if (videoId == null) {
++            return null
++        }
++        val signed = isSigned()
++        var auth = signed
++        var seeded = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, videoId, SEEDED_PARAMS)), auth)
++        if (seeded == null && signed) {
++            auth = false
++            seeded = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, videoId, SEEDED_PARAMS)), false)
++        }
++        val token = seeded?.getContinuationToken()
++        android.util.Log.d("PhoneShorts", "following $videoId: " + (if (token == null) "none" else if (auth) "yes (account)" else "yes"))
++        if (token == null) {
++            return null
++        }
++        mShortsAuth = auth
++        mPendingSubShorts.clear()
++        return continueShortsWeb(token, auth) ?: if (auth) continueShortsWeb(token, false) else null
      }
  
      private fun getShortsWeb(auth: Boolean = false): MediaGroup? {
-@@ -243,20 +306,25 @@ internal open class BrowseService2 {
+@@ -243,20 +307,25 @@ internal open class BrowseService2 {
  
          val continuation = mBrowseApi?.getReelContinuationResult(BrowseApiHelper.getReelContinuationQuery(AppClient.WEB, continuationKey))
  
@@ -247,7 +260,7 @@ index ad4bafa..ed0bbb3 100644
          }
      }
  
-@@ -423,7 +491,7 @@ internal open class BrowseService2 {
+@@ -423,7 +492,7 @@ internal open class BrowseService2 {
  
      fun continueGroup(group: MediaGroup?): MediaGroup? {
          return when (group) {
@@ -256,7 +269,7 @@ index ad4bafa..ed0bbb3 100644
              is ShelfSectionMediaGroup -> continueGroupTV(group)
              is BrowseMediaGroupTV, is MergedMediaGroup -> continueGroupTV(group)
              is WatchNexContinuationMediaGroup -> continueGroupTV(group)
-@@ -580,6 +648,39 @@ internal open class BrowseService2 {
+@@ -580,6 +649,39 @@ internal open class BrowseService2 {
          }
      }
  
@@ -1414,7 +1427,7 @@ index 708c599..fa429de 100644
  }
 \ No newline at end of file
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java
-index e6061e2..1f11c71 100644
+index e6061e2..b96fbab 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/YouTubeContentService.java
 @@ -132,6 +132,13 @@ class YouTubeContentService implements ContentService {
@@ -1431,7 +1444,7 @@ index e6061e2..1f11c71 100644
      @Override
      public MediaGroup getSubscribedChannelsByNewContent() {
          checkSigned();
-@@ -284,14 +291,18 @@ class YouTubeContentService implements ContentService {
+@@ -284,14 +291,27 @@ class YouTubeContentService implements ContentService {
  
              //emitGroup(emitter, getBrowseService2().getShorts());
  
@@ -1453,6 +1466,15 @@ index e6061e2..1f11c71 100644
              }
 +
 +            emitGroup(emitter, shorts);
++        });
++    }
++
++    @Override
++    public Observable<MediaGroup> getShortsFromObserve(String videoId) {
++        return RxHelper.create(emitter -> {
++            checkSigned();
++
++            emitGroup(emitter, getBrowseService2().getShortsFrom(videoId));
          });
      }
  

@@ -1072,6 +1072,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
         hideMessage();
         showProgress(false);
         mAdapter.setFilter(null);
+        mAdapter.setHistory(false);
         mAdapter.setMode(FeedAdapter.MODE_FLAT);
         mAdapter.setHeaderView(mYou.getView());
         mList.scrollToPosition(0);
@@ -1219,6 +1220,10 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
         boolean history = load == section && section.getId() == MediaGroup.TYPE_HISTORY;
         mAdapter.setFilter(null);
         mAdapter.setHistory(history);
+        if (history) {
+            mAdapter.setHistoryOwnShorts(PhoneShortsHistory.list(this));
+            android.util.Log.d("PhoneHistory", "opened");
+        }
         mAdapter.setHeaderView(load != section ? mSignInCard : subsFeed ? mSubsHeader.getView() : history ? historyHeader() : null);
         if (subsFeed) {
             mSubsHeader.onShown(false);
@@ -1468,6 +1473,10 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             PhoneShortsQueue.rememberHomeShorts(homeShorts);
         }
         mAdapter.update(group);
+        if (isSection(MediaGroup.TYPE_HISTORY)) {
+            android.util.Log.d("PhoneHistory", "group: action " + group.getAction() + ", " + (group.getVideos() != null ? group.getVideos().size() : -1)
+                    + " videos; list now " + mAdapter.getItemCount() + " items, mode " + mAdapter.getMode());
+        }
         if (isSection(MediaGroup.TYPE_HISTORY) && group.getVideos() != null) {
             // History's Shorts go to its Shorts shelf: the ones YouTube didn't mark are found by their picture
             PhoneShortsDetect.mark(this, group.getVideos(), () -> {

@@ -4597,6 +4597,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         if (mShorts == null || video == null) {
             return;
         }
+        if (mShortsMode && !isPip()) {
+            PhoneShortsHistory.add(this, video); // History shows it (YouTube's history here leaves Shorts out)
+        }
         ((TextView) findViewById(R.id.phone_shorts_title)).setText(video.getTitle());
         ((TextView) findViewById(R.id.phone_shorts_author)).setText(video.getAuthor());
         PhoneUi.bindAuthorAvatar(findViewById(R.id.phone_shorts_avatar), video);

@@ -546,6 +546,15 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private boolean mHistory;
     private int mHistoryKind = HISTORY_ALL;
     private Group mHistoryShorts;
+    /** Shorts watched in this app (YouTube's history here has none): first in the Shorts shelf */
+    private List<Video> mHistoryOwnShorts = new ArrayList<>();
+
+    public void setHistoryOwnShorts(List<Video> shorts) {
+        mHistoryOwnShorts = shorts != null ? shorts : new ArrayList<>();
+        if (mHistory) {
+            rebuild();
+        }
+    }
 
     /**
      * History (compact rows): the Shorts watched in one shelf of tall tiles at the top, the videos as rows under it;
@@ -570,12 +579,24 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private void addHistory(List<Object> items) {
         List<Video> shorts = new ArrayList<>();
         List<Video> videos = new ArrayList<>();
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Video video : mHistoryOwnShorts) {
+            if (video != null && video.videoId != null && (mFilter == null || mFilter.accept(video)) && ids.add(video.videoId)) {
+                shorts.add(video);
+            }
+        }
         for (Group group : mGroups) {
             for (Video video : group.videos) {
                 if (video == null || mFilter != null && !mFilter.accept(video)) {
                     continue;
                 }
-                (video.isShorts ? shorts : videos).add(video);
+                if (video.isShorts) {
+                    if (video.videoId == null || ids.add(video.videoId)) {
+                        shorts.add(video);
+                    }
+                } else {
+                    videos.add(video);
+                }
             }
         }
         if (mHistoryKind != HISTORY_VIDEOS && !shorts.isEmpty()) {
@@ -594,6 +615,21 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         if (mHistoryKind != HISTORY_SHORTS) {
             items.addAll(videos);
+        }
+    }
+
+    /** History's items; false if they couldn't be built (then the plain list, never an empty page) */
+    private boolean historyItems(List<Object> items) {
+        int before = items.size();
+        try {
+            addHistory(items);
+            return true;
+        } catch (Throwable e) {
+            android.util.Log.e("PhoneHistory", "history layout failed, plain list instead", e);
+            while (items.size() > before) {
+                items.remove(items.size() - 1);
+            }
+            return false;
         }
     }
 
@@ -642,8 +678,8 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             items.addAll(mSettings);
         } else if (mMode == MODE_MUSIC) {
             items.addAll(mMusic.build(mGroups));
-        } else if (mHistory) {
-            addHistory(items);
+        } else if (mHistory && historyItems(items)) {
+            // (built)
         } else {
             for (Group group : mGroups) {
                 if (group.videos.isEmpty()) {

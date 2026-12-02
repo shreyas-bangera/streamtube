@@ -337,6 +337,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         mSeekPreview = new PhoneSeekPreview(this, (android.widget.FrameLayout) mControls);
         mPlayButton = findViewById(R.id.phone_ctl_play);
         mFullscreenButton = findViewById(R.id.phone_ctl_fullscreen);
+        buildFullscreenBar();
         mControlsTitle = findViewById(R.id.phone_ctl_title);
         mTime = findViewById(R.id.phone_ctl_time);
         mSeek = findViewById(R.id.phone_ctl_seek);
@@ -1380,7 +1381,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         // Full screen: keep the seek bar and time clear of the screen edges
         View bottom = findViewById(R.id.phone_ctl_bottom);
         int side = mPortrait ? 0 : dp(28);
-        bottom.setPadding(side, 0, side, mPortrait ? 0 : dp(48));
+        boolean fullBar = !mPortrait && !shorts && !pip;
+        refreshFullBar(fullBar);
+        bottom.setPadding(side, 0, side, mPortrait ? 0 : fullBar ? dp(20) : dp(48));
         mFullscreenButton.setImageResource(mPortrait && !tallFull ? R.drawable.ic_phone_fullscreen : R.drawable.ic_phone_fullscreen_exit);
 
         if (shorts || pip) {
@@ -4844,40 +4847,142 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         image.setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.phone_text)));
         pill.addView(image, new LinearLayout.LayoutParams(dp(18), dp(18)));
 
-        pill.setOnClickListener(v -> {
-            if (buttonId == R.id.action_share) {
-                shareCurrent();
-            } else if (buttonId == R.id.phone_action_find) {
-                openVideoSearch();
-            } else if (buttonId == R.id.phone_action_download) {
-                PhoneDownloads.showOptions(this, currentVideo());
-            } else if (buttonId == R.id.phone_action_listen) {
-                mMusicMode = true;
-                syncMusicPlayer();
-                // The song's recording instead of its music video, when YouTube Music has one
-                Video video = currentVideo();
-                String videoId = video != null ? video.videoId : null;
-                if (videoId != null) {
-                    new Thread(() -> {
-                        if (PhoneLyricsSources.audioVersion(videoId) != null) {
-                            runOnUiThread(() -> {
-                                Video now = currentVideo();
-                                if (mMusicMode && now != null && videoId.equals(now.videoId)) {
-                                    reloadStream();
-                                }
-                            });
-                        }
-                    }, "music-recording").start();
-                }
-            } else {
-                clickButton(buttonId);
-            }
-        });
+        pill.setOnClickListener(v -> runAction(buttonId));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(32));
         params.setMarginEnd(dp(8));
         container.addView(pill, params);
     }
+
+    /** What an action button does (under the video, or in full screen's row) */
+    private void runAction(int buttonId) {
+        if (buttonId == R.id.action_share) {
+            shareCurrent();
+        } else if (buttonId == R.id.phone_action_find) {
+            openVideoSearch();
+        } else if (buttonId == R.id.phone_action_download) {
+            PhoneDownloads.showOptions(this, currentVideo());
+        } else if (buttonId == R.id.phone_action_listen) {
+            mMusicMode = true;
+            syncMusicPlayer();
+            // The song's recording instead of its music video, when YouTube Music has one
+            Video video = currentVideo();
+            String videoId = video != null ? video.videoId : null;
+            if (videoId != null) {
+                new Thread(() -> {
+                    if (PhoneLyricsSources.audioVersion(videoId) != null) {
+                        runOnUiThread(() -> {
+                            Video now = currentVideo();
+                            if (mMusicMode && now != null && videoId.equals(now.videoId)) {
+                                reloadStream();
+                            }
+                        });
+                    }
+                }, "music-recording").start();
+            }
+        } else {
+            clickButton(buttonId);
+        }
+    }
+
+    // region Full screen actions
+
+    /**
+     * Full screen, as the YouTube app: like, dislike, comments, save, share and more, as icons in one dark pill under
+     * the seek bar. Comments open beside the video.
+     */
+    private LinearLayout mFullBar;
+
+    private void buildFullscreenBar() {
+        LinearLayout bottom = findViewById(R.id.phone_ctl_bottom);
+        if (bottom == null || mFullBar != null) {
+            return;
+        }
+        mFullBar = new LinearLayout(this);
+        mFullBar.setOrientation(LinearLayout.HORIZONTAL);
+        mFullBar.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xB3262626);
+        bg.setCornerRadius(dp(26));
+        mFullBar.setBackground(bg);
+        mFullBar.setPadding(dp(6), 0, dp(6), 0);
+        mFullBar.setVisibility(View.GONE);
+
+        addFullAction(R.id.action_thumbs_up, R.drawable.ic_phone_like_o, getString(R.string.phone_like));
+        addFullAction(R.id.action_thumbs_down, R.drawable.ic_phone_dislike_o, getString(R.string.phone_dislike));
+        addFullAction(R.id.action_chat, R.drawable.ic_phone_comment_o, getString(R.string.phone_comments));
+        addFullAction(R.id.action_playlist_add, R.drawable.ic_phone_bookmark, getString(R.string.phone_save));
+        addFullAction(R.id.action_share, R.drawable.ic_phone_share_arrow, getString(R.string.phone_share));
+        addFullAction(View.NO_ID, R.drawable.ic_phone_more_horiz, getString(R.string.phone_more_options));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52));
+        params.topMargin = dp(10);
+        bottom.addView(mFullBar, params);
+    }
+
+    private void addFullAction(int buttonId, int icon, String label) {
+        ImageView button = new ImageView(this);
+        button.setImageResource(icon);
+        button.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        button.setPadding(dp(12), dp(13), dp(12), dp(13));
+        TypedValue ripple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
+        button.setBackgroundResource(ripple.resourceId);
+        button.setTag(buttonId);
+        button.setContentDescription(label);
+        if (Build.VERSION.SDK_INT >= 26) {
+            button.setTooltipText(label);
+        }
+        button.setOnClickListener(v -> {
+            if (buttonId == View.NO_ID) {
+                showFullMore();
+            } else {
+                runAction(buttonId);
+            }
+            mHandler.removeCallbacks(mAutoHide);
+            mHandler.postDelayed(mAutoHide, HIDE_CONTROLS_MS); // the controls stay a little longer after a tap
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(50), dp(52));
+        params.setMarginStart(dp(2));
+        params.setMarginEnd(dp(2));
+        mFullBar.addView(button, params);
+    }
+
+    /** More: what the row under the video has besides these (download, listen) */
+    private void showFullMore() {
+        PhonePlayerSheet.Sheet sheet = new PhonePlayerSheet.Sheet(this, null);
+        sheet.addRow(R.drawable.ic_phone_download, getString(R.string.phone_download), null, false, () -> {
+            sheet.dismiss();
+            runAction(R.id.phone_action_download);
+        });
+        sheet.addRow(R.drawable.ic_phone_headphones, getString(R.string.phone_music_listen), null, false, () -> {
+            sheet.dismiss();
+            runAction(R.id.phone_action_listen);
+        });
+        sheet.show();
+    }
+
+    /** Shown in full screen only (not in Shorts or the floating window); the thumbs filled when liked / disliked */
+    private void refreshFullBar(boolean show) {
+        if (mFullBar == null) {
+            return;
+        }
+        mFullBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) {
+            return;
+        }
+        ImageView like = mFullBar.findViewWithTag(R.id.action_thumbs_up);
+        ImageView dislike = mFullBar.findViewWithTag(R.id.action_thumbs_down);
+        if (like != null) {
+            like.setImageResource(getButtonState(R.id.action_thumbs_up) == PlayerUI.BUTTON_ON ? R.drawable.ic_phone_like_on : R.drawable.ic_phone_like_o);
+        }
+        if (dislike != null) {
+            dislike.setImageResource(getButtonState(R.id.action_thumbs_down) == PlayerUI.BUTTON_ON ? R.drawable.ic_phone_dislike_on : R.drawable.ic_phone_dislike_o);
+        }
+    }
+
+    // endregion
 
     // region The comments card
 
@@ -5067,6 +5172,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         refreshFindButton();
         bindRating(actions.findViewWithTag(R.id.action_thumbs_up), R.drawable.ic_phone_like_on, R.drawable.ic_phone_like_o, shortCount(video.likeCount));
         bindRating(actions.findViewWithTag(R.id.action_thumbs_down), R.drawable.ic_phone_dislike_on, R.drawable.ic_phone_dislike_o, shortCount(video.dislikeCount));
+        if (mFullBar != null && mFullBar.getVisibility() == View.VISIBLE) {
+            refreshFullBar(true);
+        }
     }
 
     private void bindRating(View half, int onIcon, int offIcon, String count) {

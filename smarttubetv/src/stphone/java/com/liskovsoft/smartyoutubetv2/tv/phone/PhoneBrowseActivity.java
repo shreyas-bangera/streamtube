@@ -1452,10 +1452,57 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
         }
 
         mAdapter.update(group);
+        addHomeShortsIfMissing();
         checkScrollEndLater();
         if (group.getVideos() != null && !group.getVideos().isEmpty()) {
             PhoneWarmup.startOnce(); // the first feed is on screen: get YouTube's session ready for the first video
         }
+    }
+
+    /** Id of the Shorts block the app puts in Home (see addHomeShortsIfMissing) */
+    private static final int HOME_SHORTS_ID = "phone_home_shorts".hashCode();
+    private static final int HOME_SHORTS_COUNT = 8;
+    private static final int HOME_SHORTS_AFTER = 1; // after the first row of videos, as in the YouTube app
+
+    /**
+     * Home: YouTube's answer has a Shorts shelf only now and then (#94). When the first rows came without one, a block
+     * of Shorts from the Shorts feed (loaded ahead anyway, for the Shorts tab) goes in after the first row. Not when
+     * Shorts are hidden from Home in Settings.
+     */
+    private void addHomeShortsIfMissing() {
+        if (!isHomeFeed() || mAdapter.groupCount() < 2 || mAdapter.hasShortsGroup()) {
+            return;
+        }
+        com.liskovsoft.youtubeapi.service.internal.MediaServiceData data = com.liskovsoft.youtubeapi.service.internal.MediaServiceData.instance();
+        if (data.isContentHidden(com.liskovsoft.youtubeapi.service.internal.MediaServiceData.CONTENT_SHORTS_HOME)) {
+            return;
+        }
+        PhoneShortsQueue.preload(this, () -> runOnUiThread(() -> {
+            if (isFinishing() || !isHomeFeed() || mAdapter.hasShortsGroup()) {
+                return;
+            }
+            List<Video> shorts = new ArrayList<>();
+            for (Video video : PhoneShortsQueue.videos()) {
+                if (video != null && video.videoId != null) {
+                    video.isShorts = true;
+                    shorts.add(video);
+                    if (shorts.size() >= HOME_SHORTS_COUNT) {
+                        break;
+                    }
+                }
+            }
+            if (shorts.size() < 2) {
+                return;
+            }
+            VideoGroup block = VideoGroup.from(shorts, null, -1);
+            block.setId(HOME_SHORTS_ID);
+            block.setTitle(getString(R.string.header_shorts));
+            mAdapter.insertGroup(block, HOME_SHORTS_AFTER);
+        }));
+    }
+
+    private boolean isHomeFeed() {
+        return !mYouDashboard && mSubsChannelGroup == null && isSection(MediaGroup.TYPE_HOME);
     }
 
     @Override

@@ -122,7 +122,7 @@ index 80664e5..761c9eb 100644
       * Constant used in {@link AuthApi}
       */
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
-index ad4bafa..6dc2664 100644
+index ad4bafa..ed0bbb3 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/browse/v2/BrowseService2.kt
 @@ -14,6 +14,8 @@ import com.liskovsoft.youtubeapi.next.v2.gen.getItems
@@ -146,7 +146,7 @@ index ad4bafa..6dc2664 100644
      private fun getSubscribedChannelsWeb(): MediaGroup? {
          val options = MediaGroupOptions.create(MediaGroup.TYPE_CHANNEL_UPLOADS)
          val guideResult = mBrowseApi.getGuideResult(PostDataHelper.createQueryWeb(""))
-@@ -140,7 +147,43 @@ internal open class BrowseService2 {
+@@ -140,7 +147,63 @@ internal open class BrowseService2 {
      }
  
      fun getShorts2(): MediaGroup? {
@@ -165,24 +165,44 @@ index ad4bafa..6dc2664 100644
 +
 +    /** The feed being continued was loaded with the account (its next pages are asked for the same way) */
 +    @Volatile private var mShortsAuth = false
-+    /** The subscriptions' latest Shorts still to be mixed in (into the feed's second page, once per feed) */
-+    @Volatile private var mSubsShortsPending = false
++    /** The subscriptions' latest Shorts still to be mixed into the next pages (one after every two of the feed) */
++    private val mPendingSubShorts = java.util.Collections.synchronizedList(mutableListOf<MediaItem?>())
++    /** reel_item_watch params of a Short opened in the Shorts player (its sequence follows it) */
++    private val SEEDED_PARAMS = "CA8%3D"
 +
 +    /**
 +     * Phone: just the first Short (one request) so playback starts right away.
 +     * The rest of the feed arrives as an ordinary continuation of this group.
 +     */
 +    fun getShortsFirst(): MediaGroup? {
-+        val auth = isSigned()
-+        var usedAuth = auth
-+        var first = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery()), auth)
-+        if (first == null && auth) {
-+            // the account's feed didn't come: the general one rather than nothing
-+            first = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery()), false)
-+            usedAuth = false
++        val signed = isSigned()
++        mPendingSubShorts.clear()
++
++        if (signed) {
++            // Personal Shorts: the subscriptions' latest Shorts first, then a feed grown from them (YouTube's Shorts
++            // that follow the first of them), with the others mixed in as it goes. YouTube's own "for you" sequence
++            // doesn't follow the account here (it came back the same as signed out).
++            val subs = try { getShortsTV()?.mediaItems?.filter { it?.videoId != null } } catch (e: Exception) { null }
++            android.util.Log.d("PhoneShorts", "feed: signed in, subscriptions' Shorts: ${subs?.size ?: -1}")
++            if (!subs.isNullOrEmpty()) {
++                val first = subs[0]!!
++                val seed = first.videoId!!
++                val seeded = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, seed, SEEDED_PARAMS)), true)
++                    ?: RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelDetailsQuery(AppClient.WEB, seed, SEEDED_PARAMS)), false)
++                val token = seeded?.getContinuationToken()
++                android.util.Log.d("PhoneShorts", "feed: grown from $seed: " + (if (token != null) "yes" else "no"))
++                if (token != null) {
++                    mShortsAuth = true
++                    mPendingSubShorts.addAll(subs.drop(1).take(30))
++                    return ShortsMediaGroup(mutableListOf(first), token, MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))
++                }
++            }
 +        }
-+        mShortsAuth = usedAuth
-+        mSubsShortsPending = auth
++
++        // Signed out (or nothing from the account): YouTube's general Shorts feed
++        android.util.Log.d("PhoneShorts", "feed: general")
++        mShortsAuth = false
++        val first = RetrofitHelper.get(mBrowseApi.getReelResult(BrowseApiHelper.getReelQuery()), false)
 +
 +        return first?.let { firstItem ->
 +            ShortsMediaGroup(mutableListOf<MediaItem?>(ShortsMediaItem(null, firstItem)), firstItem.getContinuationToken(),
@@ -191,7 +211,7 @@ index ad4bafa..6dc2664 100644
      }
  
      private fun getShortsWeb(auth: Boolean = false): MediaGroup? {
-@@ -243,20 +286,25 @@ internal open class BrowseService2 {
+@@ -243,20 +306,25 @@ internal open class BrowseService2 {
  
          val continuation = mBrowseApi?.getReelContinuationResult(BrowseApiHelper.getReelContinuationQuery(AppClient.WEB, continuationKey))
  
@@ -227,7 +247,7 @@ index ad4bafa..6dc2664 100644
          }
      }
  
-@@ -423,7 +471,7 @@ internal open class BrowseService2 {
+@@ -423,7 +491,7 @@ internal open class BrowseService2 {
  
      fun continueGroup(group: MediaGroup?): MediaGroup? {
          return when (group) {
@@ -236,7 +256,7 @@ index ad4bafa..6dc2664 100644
              is ShelfSectionMediaGroup -> continueGroupTV(group)
              is BrowseMediaGroupTV, is MergedMediaGroup -> continueGroupTV(group)
              is WatchNexContinuationMediaGroup -> continueGroupTV(group)
-@@ -580,6 +628,41 @@ internal open class BrowseService2 {
+@@ -580,6 +648,39 @@ internal open class BrowseService2 {
          }
      }
  
@@ -246,30 +266,28 @@ index ad4bafa..6dc2664 100644
 +     */
 +    private fun continueShortsPhone(continuationKey: String?): MediaGroup? {
 +        val auth = mShortsAuth
-+        val subs = if (mSubsShortsPending) {
-+            mSubsShortsPending = false
-+            SHORTS_POOL.submit<List<MediaItem?>?> { try { getShortsTV()?.mediaItems } catch (e: Exception) { null } }
-+        } else null
-+
 +        val page = continueShortsWeb(continuationKey, auth) ?: if (auth) continueShortsWeb(continuationKey, false) else null
 +
-+        val subItems = try { subs?.get(15, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { null }
-+        if (page == null || subItems.isNullOrEmpty()) {
++        if (page == null || mPendingSubShorts.isEmpty()) {
 +            return page
 +        }
 +
 +        val seen = page.mediaItems?.mapNotNull { it?.videoId }?.toMutableSet() ?: mutableSetOf()
-+        val fromSubs = subItems.filter { val id = it?.videoId; id != null && seen.add(id) }.take(10)
 +        val merged = mutableListOf<MediaItem?>()
-+        var next = 0
 +        page.mediaItems?.forEachIndexed { index, item ->
 +            merged.add(item)
-+            if (index % 2 == 1 && next < fromSubs.size) {
-+                merged.add(fromSubs[next++])
++            if (index % 2 == 1) {
++                synchronized(mPendingSubShorts) {
++                    while (mPendingSubShorts.isNotEmpty()) {
++                        val sub = mPendingSubShorts.removeAt(0)
++                        val id = sub?.videoId
++                        if (id != null && seen.add(id)) {
++                            merged.add(sub)
++                            break
++                        }
++                    }
++                }
 +            }
-+        }
-+        while (next < fromSubs.size) {
-+            merged.add(fromSubs[next++])
 +        }
 +
 +        return ShortsMediaGroup(merged, page.nextPageKey, MediaGroupOptions.create(MediaGroup.TYPE_SHORTS))

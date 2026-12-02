@@ -379,4 +379,5 @@
     <string name="phone_notify_this_week">Minggu ini</string>
     <string name="phone_notify_older">Lebih lama</string>
     <string name="phone_notify_turn_off">Matikan pemberitahuan daripada saluran ini</string>
+    <string name="phone_notify_hide">Sembunyikan pemberitahuan ini</string>
 </resources>

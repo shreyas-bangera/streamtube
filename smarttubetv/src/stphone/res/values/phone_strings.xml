@@ -410,4 +410,5 @@
     <string name="phone_notify_this_week">This week</string>
     <string name="phone_notify_older">Older</string>
     <string name="phone_notify_turn_off">Turn off notifications from this channel</string>
+    <string name="phone_notify_hide">Hide this notification</string>
 </resources>

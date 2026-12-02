@@ -1,3 +1,9 @@
+- Smoother Shorts — Swiping through Shorts is faster: the next one is ready before you get there, even when you swipe quickly, and there's no loading spinner.
+- Shorts look like YouTube — A heart with the likes, comments with their count, Save and Share on the side; a heart when you double tap; and a speaker at the top to mute every Short.
+- History like YouTube — A big title, a search box for your watch history, All / Videos / Shorts, the Shorts you watched in a row of tall tiles and your videos as compact rows. Shorts you watch in StreamTube also show in History on the You page.
+- Feed like YouTube — Video pictures on Home and in your feeds now go edge to edge.
+- Glow in full screen — In full screen, the black bars beside the video glow softly with its colours.
+- Fixes — Notifications no longer come from YouTube's own channels you never followed, and a video opened from a notification or a link shows its title.
 - Videos no longer freeze a minute in — Playback was updated to keep up with YouTube's latest changes, so videos play past the one-minute mark without stopping.
 - Your own Shorts — When you're signed in, the Shorts tab starts with the latest Shorts from channels you subscribe to and grows from them, with more of your subscriptions' Shorts mixed in as you swipe.
 - Shorts on Home — Home now always shows a row of Shorts after the first videos, like the YouTube app (unless you've hidden Shorts from Home in Settings).

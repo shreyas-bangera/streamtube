@@ -2738,6 +2738,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         want = want || mPlayer != null && mGlowApplied && (mSideApplied || PhoneTweaks.ambient(this));
         boolean was = mAmbient.isActive();
         mAmbient.setActive(want);
+        if (want && !mSeeThrough) {
+            mAmbient.keepAttached(); // (the drag down to the mini player had put a plain background in its place)
+        }
         if (!want) {
             mAmbientAt = 0;
             return;

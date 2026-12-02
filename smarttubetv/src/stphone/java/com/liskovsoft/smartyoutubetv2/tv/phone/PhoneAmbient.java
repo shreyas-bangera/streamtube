@@ -69,6 +69,19 @@ final class PhoneAmbient {
         }
     }
 
+    /**
+     * Something else set the player's background (the drag to the mini player turns it see-through, then black): the
+     * glow goes back on while it's meant to show
+     */
+    void keepAttached() {
+        if (mActive && mRoot.getBackground() != mGlow) {
+            mRoot.setBackground(mGlow);
+            if (!(mDetails.getBackground() instanceof Fade)) {
+                mDetails.setBackground(new Fade());
+            }
+        }
+    }
+
     boolean isActive() {
         return mActive;
     }

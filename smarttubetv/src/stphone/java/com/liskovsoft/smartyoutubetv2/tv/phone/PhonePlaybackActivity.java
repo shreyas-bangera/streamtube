@@ -5265,6 +5265,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         }
 
         mControlsTitle.setText(video.getTitle());
+        if (!mShortsMode && !isPip() && video.videoId != null && !video.isLive) {
+            PhoneShortsHistory.addVideo(this, video); // its place in time, for the You page's History row
+        }
         refreshShorts(video);
 
         TextView title = mHeader.findViewById(R.id.phone_player_title);

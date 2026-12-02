@@ -763,6 +763,60 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
      * Where a bottom sheet opened over the player may start (the bottom of the video, in screen pixels), so menus and
      * comments never cover the video in portrait. 0 when the player isn't on screen in portrait.
      */
+    // region Full screen comments beside the video
+
+    /** Width of the comments panel at the right in full screen (0: none) */
+    private int mSidePanel;
+    private boolean mSideApplied;
+
+    /** Comments open beside the video (not over it) when the player is in full screen */
+    static boolean wantsSideSheet() {
+        PhonePlaybackActivity activity = sInstance != null ? sInstance.get() : null;
+        return activity != null && !activity.isFinishing() && !activity.mStopped && !activity.isPip() && !activity.mPortrait
+                && !activity.mShortsMode && activity.mVideoBox != null;
+    }
+
+    /** The comments panel opened (its width) or closed (0): the video moves left of it, with the glow around it */
+    static void setSidePanel(int px) {
+        PhonePlaybackActivity activity = sInstance != null ? sInstance.get() : null;
+        if (activity != null) {
+            activity.mSidePanel = px;
+            activity.applySidePanel();
+        }
+    }
+
+    private void applySidePanel() {
+        if (mVideoBox == null) {
+            return;
+        }
+        boolean side = mSidePanel > 0 && !mPortrait && !mShortsMode && !isPip();
+        if (!side && !mSideApplied) {
+            return;
+        }
+        mSideApplied = side;
+        if (mVideoBox.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mVideoBox.getLayoutParams();
+            int right = side ? mSidePanel : 0;
+            if (params.rightMargin != right) {
+                params.rightMargin = right;
+                mVideoBox.setLayoutParams(params);
+            }
+        }
+        mVideoBox.setBackgroundColor(side ? Color.TRANSPARENT : Color.BLACK);
+        if (mPlayer != null) {
+            mPlayer.setSeeThrough(side);
+        }
+        if (mAmbient != null) {
+            mAmbient.setSide(side);
+        }
+        if (!side && mLiveChat != null) {
+            mLiveChat.layout(); // the live chat's own room, if it has one
+        }
+        ambientTick();
+    }
+
+    // endregion
+
     static int sheetTopLimit() {
         PhonePlaybackActivity activity = sInstance != null ? sInstance.get() : null;
         if (activity == null || activity.isFinishing() || activity.mStopped || activity.isPip() || !activity.mPortrait
@@ -1396,6 +1450,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         if (mLiveChat != null) {
             mLiveChat.layout(); // under the video, beside it in full screen, or hidden
         }
+        applySidePanel(); // the comments beside the video in full screen (none in portrait)
     }
 
     @SuppressWarnings("deprecation")
@@ -2657,6 +2712,8 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         boolean want = mPlayer != null && mPortrait && !mShortsMode && !mMusicMode && !isPip()
                 && mDetails.getVisibility() == View.VISIBLE
                 && PhoneAmbient.isDark(getResources().getColor(R.color.phone_bg)) && PhoneTweaks.ambient(this);
+        // Full screen with the comments beside the video: the glow fills the black around it (any theme, as YouTube)
+        want = want || mPlayer != null && mSideApplied && PhoneTweaks.ambient(this);
         boolean was = mAmbient.isActive();
         mAmbient.setActive(want);
         if (!want) {

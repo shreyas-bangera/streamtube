@@ -1139,22 +1139,8 @@ section[id] { scroll-margin-top: 84px; }
 }
 
 /* ============================================================
-   New feature cards
+   Feature cards: links
    ============================================================ */
-.card-new { position: relative; border-color: var(--line-red); }
-.card-tag {
-  position: absolute;
-  top: 16px; right: 16px;
-  padding: 2px 9px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #fff;
-  background: var(--grad);
-  border-radius: 999px;
-  box-shadow: var(--shadow-red);
-}
 .card-link { color: var(--red-hot); font-weight: 600; white-space: nowrap; }
 .card-link:hover { text-decoration: underline; }
 
@@ -1545,16 +1531,8 @@ section[id] { scroll-margin-top: 84px; }
   background-image: radial-gradient(260px circle at var(--mx, -300px) var(--my, -300px), rgba(255, 31, 61, 0.11), transparent 65%);
 }
 
-/* the new feature cards: a slowly turning gradient border */
+/* a slowly turning gradient (the ring around the last download button) */
 @property --spin { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
-.card-new {
-  border-color: transparent;
-  background:
-    radial-gradient(260px circle at var(--mx, -300px) var(--my, -300px), rgba(255, 31, 61, 0.12), transparent 65%) padding-box,
-    linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
-    conic-gradient(from var(--spin), rgba(255, 31, 61, 0.15), #ff1f3d, #ff7a59, rgba(255, 31, 61, 0.15) 40%, rgba(255, 31, 61, 0.15)) border-box;
-  animation: spinBorder 6s linear infinite;
-}
 @keyframes spinBorder { to { --spin: 360deg; } }
 
 /* the red words in headings: a slow shimmer */
@@ -1599,5 +1577,5 @@ section[id] { scroll-margin-top: 84px; }
   .install-steps::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card-new, .grad, .install-steps::before, .cta-ring { animation: none; }
+  .grad, .install-steps::before, .cta-ring { animation: none; }
 }

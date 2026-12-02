@@ -148,6 +148,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             }
             videoSearchTick();
             sleepTick();
+            keepScreenOnTick();
             keepDetailsClearOfBar();
             // A Short's picture is still over the video: look often, so the video shows the moment it plays
             boolean waitingForShort = mShortsMode && mPoster != null && mPoster.getVisibility() == View.VISIBLE;
@@ -1138,6 +1139,23 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     // region Sleep timer: "10 min left" under everything, as the YouTube app
 
     private TextView mSleepBadge;
+
+    /**
+     * The screen stays on while a video plays (or is getting ready to), and goes back to the phone's own timeout when
+     * it's paused, has ended or the player is closed (#93). Checked every tick: the shared player code may clear it.
+     */
+    private void keepScreenOnTick() {
+        com.google.android.exoplayer2.SimpleExoPlayer exo = exoPlayer();
+        int state = exo != null ? exo.getPlaybackState() : com.google.android.exoplayer2.Player.STATE_IDLE;
+        boolean playing = exo != null && exo.getPlayWhenReady() && (state == com.google.android.exoplayer2.Player.STATE_READY
+                || state == com.google.android.exoplayer2.Player.STATE_BUFFERING);
+        boolean on = (getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
+        if (playing && !on) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else if (!playing && on) {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+    }
 
     private void sleepTick() {
         boolean show = PhoneSleepTimer.isOn() && mPortrait && !mShortsMode && !isPip() && !mMinimized && !mMinimizing

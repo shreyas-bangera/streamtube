@@ -1,1 +1,1 @@
-- Mini-player — Swipe down and the video follows your finger into the mini-player without blurring the background. A short swipe returns to the full player.
+- Mini-player on Android 17 — Swipe down to see the previous app screen behind the video as it glides into the mini-player.

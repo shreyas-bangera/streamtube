@@ -431,6 +431,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         refreshDetails();
         mPipState = null;
         updatePipParams(); // Android 12+: arms the automatic floating window for the home gesture
+        if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
+            mHandler.post(this::prepareMiniPlayerBackdrop);
+        }
     }
 
     @Override
@@ -581,6 +584,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             mPortrait = portrait;
             if (portrait) {
                 resetBrightness(); // the brightness set in full screen was for full screen only
+                if (mMiniPlayerBackdrop == null && PhoneMiniPlayer.usesDirectWindowHandoff()) {
+                    mHandler.post(this::prepareMiniPlayerBackdrop);
+                }
             } else {
                 restoreRememberedBrightness();
             }
@@ -1896,6 +1902,34 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     /** True when a quick downward drag that started on the video ends (YouTube: drag the player down) */
     private boolean mShrinkDragging;
     private android.animation.ValueAnimator mShrinkAnimator;
+    private android.graphics.drawable.BitmapDrawable mMiniPlayerBackdrop;
+
+    private void prepareMiniPlayerBackdrop() {
+        if (!mResumed || !mPortrait || mShortsMode || mMusicMode || mMinimizing || mShrinkDragging || isPip()) {
+            return;
+        }
+        android.graphics.Bitmap snapshot = PhoneMiniPlayer.captureHost(this);
+        mMiniPlayerBackdrop = snapshot != null ? new android.graphics.drawable.BitmapDrawable(getResources(), snapshot) : null;
+        if (mMiniPlayerBackdrop != null) {
+            mMiniPlayerBackdrop.setGravity(android.view.Gravity.FILL);
+        }
+    }
+
+    private void showMiniPlayerBackdrop() {
+        if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
+            if (mMiniPlayerBackdrop != null) {
+                mRoot.setBackground(mMiniPlayerBackdrop);
+            }
+        } else {
+            setSeeThrough(true);
+        }
+    }
+
+    private void hideMiniPlayerBackdrop() {
+        if (mMiniPlayerBackdrop != null && mRoot.getBackground() == mMiniPlayerBackdrop) {
+            mRoot.setBackgroundColor(Color.BLACK);
+        }
+    }
 
     /**
      * Drag the video down: it moves and shrinks with the finger while the details fade, then becomes the floating
@@ -1930,9 +1964,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                     cancel.recycle();
                     mRouteTouchToPlayer = null;
                     showPhoneControls(false);
-                    if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
-                        setSeeThrough(true); // the screen underneath shows while the video shrinks
-                    }
+                    showMiniPlayerBackdrop();
                 } else {
                     return false;
                 }
@@ -1987,6 +2019,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 @Override
                 public void onAnimationEnd(android.animation.Animator animation) {
                     if (!mShrinkDragging) {
+                        hideMiniPlayerBackdrop();
                         setSeeThrough(false); // back to the normal opaque player
                         ambientTick();
                         if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
@@ -2034,6 +2067,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             mShrinkAnimator.cancel();
         }
         mShrinkDragging = false;
+        hideMiniPlayerBackdrop();
         setShrinkProgress(0);
         if (mVideoBox != null) {
             mVideoBox.setTranslationX(0); // the mini player shrink also moves it sideways
@@ -2290,10 +2324,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             copyFrame(still -> handOffToCard(still, aspect));
             return;
         }
-        // Animate inside the opaque Android 17 window until the card is ready to take over.
-        if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
-            setSeeThrough(true);
-        }
+        showMiniPlayerBackdrop();
 
         Rect from = videoRectOnScreen();
         int[] parent = new int[2];

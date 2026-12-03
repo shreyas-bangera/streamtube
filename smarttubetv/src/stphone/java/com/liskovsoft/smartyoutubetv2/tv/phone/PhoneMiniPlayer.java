@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.Picture;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.os.Build;
@@ -18,6 +19,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.WindowManager;
 import android.view.HapticFeedbackConstants;
 import android.view.VelocityTracker;
 import android.view.animation.DecelerateInterpolator;
@@ -125,6 +127,33 @@ final class PhoneMiniPlayer {
     static Class<? extends Activity> hostClass() {
         PhoneActivity host = sHost.get();
         return host != null && !host.isFinishing() && !host.isDestroyed() ? host.getClass() : null;
+    }
+
+    /** Draw the host's content without the card, which is a sibling of the content view. */
+    static Bitmap captureHost(PhonePlaybackActivity player) {
+        PhoneActivity host = sHost.get();
+        if (host == null || host.isFinishing() || host.isDestroyed() || host.getTaskId() != player.getTaskId()
+                || (host.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+            return null;
+        }
+        ViewGroup content = host.findViewById(android.R.id.content);
+        View page = content != null ? content.getChildAt(0) : null;
+        if (page == null || page.getWidth() <= 0 || page.getHeight() <= 0
+                || page.getResources().getConfiguration().orientation
+                != player.getResources().getConfiguration().orientation) {
+            return null;
+        }
+        Picture picture = new Picture();
+        try {
+            page.draw(picture.beginRecording(page.getWidth(), page.getHeight()));
+            picture.endRecording();
+            float scale = Math.min(1f, 2400f / Math.max(page.getWidth(), page.getHeight()));
+            return Bitmap.createBitmap(picture, Math.round(page.getWidth() * scale),
+                    Math.round(page.getHeight() * scale), Bitmap.Config.ARGB_8888);
+        } catch (RuntimeException e) {
+            android.util.Log.d(TAG, "Could not draw the screen behind the player", e);
+            return null;
+        }
     }
 
     static boolean isActive() {

@@ -1915,6 +1915,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop() * 2;
                 if (dy > slop && dy > dx * 1.5f) {
                     mShrinkDragging = true;
+                    ambientTick();
                     if (mShrinkAnimator != null) {
                         mShrinkAnimator.cancel();
                     }
@@ -1987,6 +1988,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 public void onAnimationEnd(android.animation.Animator animation) {
                     if (!mShrinkDragging) {
                         setSeeThrough(false); // back to the normal opaque player
+                        ambientTick();
                         if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
                             showPhoneControls(true);
                         }
@@ -2280,6 +2282,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         }
         mShrinkDragging = false;
         mMinimizing = true;
+        ambientTick();
         showPhoneControls(false);
         float aspect = (float) mVideoBox.getWidth() / Math.max(1, mVideoBox.getHeight());
         if (Build.VERSION.SDK_INT < 30) {
@@ -2747,6 +2750,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 && PhoneAmbient.isDark(getResources().getColor(R.color.phone_bg)) && PhoneTweaks.ambient(this);
         // Full screen with the comments beside the video: the glow fills the black around it (any theme, as YouTube)
         want = want || mPlayer != null && mGlowApplied && (mSideApplied || PhoneTweaks.ambient(this));
+        want &= !mShrinkDragging && mShrinkOffset == 0 && !mMinimizing && !mMinimized;
         boolean was = mAmbient.isActive();
         mAmbient.setActive(want);
         if (want && !mSeeThrough) {

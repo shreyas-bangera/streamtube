@@ -1936,9 +1936,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                     return false;
                 }
             }
-            if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
-                setShrinkProgress(Math.max(0, dy));
-            }
+            setShrinkProgress(Math.max(0, dy));
             return true;
         }
         if (!mShrinkDragging) {
@@ -1950,10 +1948,8 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         boolean shrink = action == MotionEvent.ACTION_UP && (dy > dp(160) || (dy > dp(60) && dy / dt > 0.6f));
         if (shrink && canMinimizeToCard()) {
             minimizeToCard();
-        } else if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
-            animateShrink(0);
         } else {
-            showPhoneControls(true);
+            animateShrink(0);
         }
         return true;
     }
@@ -1991,6 +1987,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 public void onAnimationEnd(android.animation.Animator animation) {
                     if (!mShrinkDragging) {
                         setSeeThrough(false); // back to the normal opaque player
+                        if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
+                            showPhoneControls(true);
+                        }
                     }
                 }
             });
@@ -2283,14 +2282,15 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         mMinimizing = true;
         showPhoneControls(false);
         float aspect = (float) mVideoBox.getWidth() / Math.max(1, mVideoBox.getHeight());
-        if (Build.VERSION.SDK_INT < 30 || PhoneMiniPlayer.usesDirectWindowHandoff()) {
-            // Android 17 can expose the activity underneath while converting the window to translucent.
-            // Keep the player opaque and switch straight to the mini-player at its final size.
+        if (Build.VERSION.SDK_INT < 30) {
             android.util.Log.d("PhoneMiniPlayer", "direct handoff on API " + Build.VERSION.SDK_INT);
             copyFrame(still -> handOffToCard(still, aspect));
             return;
         }
-        setSeeThrough(true);
+        // Animate inside the opaque Android 17 window until the card is ready to take over.
+        if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
+            setSeeThrough(true);
+        }
 
         Rect from = videoRectOnScreen();
         int[] parent = new int[2];

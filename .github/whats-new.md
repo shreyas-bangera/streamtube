@@ -1,3 +1,1 @@
-- Remember brightness — Turn on this option in Settings → Customize → Player to reuse your last brightness level in fullscreen videos, including downloads.
-- Easier to read — Background check in Notifications settings shows the battery status below the description.
-- Smoother mini-player — The player holds the last picture until the mini-player draws the video, reducing flashes when you minimize.
+- Mini-player on Android 17 — Minimizing switches directly to the in-app mini-player while keeping a still frame visible through the window change, to reduce flashing.

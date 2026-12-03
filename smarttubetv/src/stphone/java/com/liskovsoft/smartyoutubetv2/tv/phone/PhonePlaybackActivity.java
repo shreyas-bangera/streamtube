@@ -1929,12 +1929,16 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                     cancel.recycle();
                     mRouteTouchToPlayer = null;
                     showPhoneControls(false);
-                    setSeeThrough(true); // the screen underneath shows while the video shrinks
+                    if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
+                        setSeeThrough(true); // the screen underneath shows while the video shrinks
+                    }
                 } else {
                     return false;
                 }
             }
-            setShrinkProgress(Math.max(0, dy));
+            if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
+                setShrinkProgress(Math.max(0, dy));
+            }
             return true;
         }
         if (!mShrinkDragging) {
@@ -1946,8 +1950,10 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         boolean shrink = action == MotionEvent.ACTION_UP && (dy > dp(160) || (dy > dp(60) && dy / dt > 0.6f));
         if (shrink && canMinimizeToCard()) {
             minimizeToCard();
-        } else {
+        } else if (!PhoneMiniPlayer.usesDirectWindowHandoff()) {
             animateShrink(0);
+        } else {
+            showPhoneControls(true);
         }
         return true;
     }
@@ -2276,6 +2282,14 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         mShrinkDragging = false;
         mMinimizing = true;
         showPhoneControls(false);
+        float aspect = (float) mVideoBox.getWidth() / Math.max(1, mVideoBox.getHeight());
+        if (Build.VERSION.SDK_INT < 30 || PhoneMiniPlayer.usesDirectWindowHandoff()) {
+            // Android 17 can expose the activity underneath while converting the window to translucent.
+            // Keep the player opaque and switch straight to the mini-player at its final size.
+            android.util.Log.d("PhoneMiniPlayer", "direct handoff on API " + Build.VERSION.SDK_INT);
+            copyFrame(still -> handOffToCard(still, aspect));
+            return;
+        }
         setSeeThrough(true);
 
         Rect from = videoRectOnScreen();
@@ -2284,7 +2298,6 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         float baseLeft = parent[0] + mVideoBox.getLeft();
         float baseTop = parent[1] + mVideoBox.getTop();
         float width = mVideoBox.getWidth();
-        float aspect = width / Math.max(1, mVideoBox.getHeight());
         Rect to = PhoneMiniPlayer.dockRect(this, aspect);
         if (from == null) {
             from = new Rect((int) baseLeft, (int) baseTop, (int) (baseLeft + width), (int) (baseTop + mVideoBox.getHeight()));
@@ -2296,13 +2309,6 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         float endX = to.left - baseLeft;
         float endY = to.top - baseTop;
         float detailsAlpha = mDetails != null ? mDetails.getAlpha() : 0f;
-        if (Build.VERSION.SDK_INT < 30) {
-            // Android 10 and older can't make the player see-through: the screen underneath would only show at the
-            // end, so the card takes over at once (it opens at its spot with this frame)
-            copyFrame(still -> handOffToCard(still, aspect));
-            return;
-        }
-
         mVideoBox.setPivotX(0);
         mVideoBox.setPivotY(0);
         mShrinkAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);

@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -88,6 +89,10 @@ final class PhoneMiniPlayer {
     }
 
     /** A screen that can show the card came to the front */
+    static boolean usesDirectWindowHandoff() {
+        return Build.VERSION.SDK_INT >= 37; // Android 17
+    }
+
     static void onHostResumed(PhoneActivity host) {
         if (!host.hostsMiniPlayer()) {
             return;
@@ -679,8 +684,34 @@ final class PhoneMiniPlayer {
             if (!mGotFrame && (!mShared || hasVideo())) {
                 mGotFrame = true;
                 android.util.Log.d(TAG, "first frame");
-                mStill.animate().alpha(0f).setDuration(120).withEndAction(() -> mStill.setVisibility(View.GONE)).start();
+                if (usesDirectWindowHandoff()) {
+                    revealAfterWindowHandoff();
+                } else {
+                    mStill.animate().alpha(0f).setDuration(120).withEndAction(() -> mStill.setVisibility(View.GONE)).start();
+                }
             }
+        }
+
+        @Override
+        public void onWindowFocusChanged(boolean hasWindowFocus) {
+            super.onWindowFocusChanged(hasWindowFocus);
+            if (hasWindowFocus && usesDirectWindowHandoff()) {
+                revealAfterWindowHandoff();
+            }
+        }
+
+        private void revealAfterWindowHandoff() {
+            if (!mGotFrame || !hasWindowFocus() || mStill.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            // Present one picture at a time after the host window takes focus. A crossfade blends two video frames.
+            postOnAnimation(() -> {
+                if (isAttachedToWindow() && hasWindowFocus() && mGotFrame && mVideo.getParent() == this
+                        && mVideo.isAvailable() && (!mShared || PhoneVideoSurface.ownerIs(mVideo))) {
+                    mStill.setVisibility(View.GONE);
+                    android.util.Log.d(TAG, "live frame shown after window handoff");
+                }
+            });
         }
 
         // endregion

@@ -1,1 +1,1 @@
-- Mini-player on Android 17 — Minimizing switches directly to the in-app mini-player while keeping a still frame visible through the window change, to reduce flashing.
+- Mini-player on Android 17 — Swipe down and the video follows your finger, then glides into the mini-player. Release a short drag to return to the full player.

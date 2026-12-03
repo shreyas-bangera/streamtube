@@ -11,6 +11,7 @@ source = source.replace(anchor, anchor + """
             exo.prepare(new com.google.android.exoplayer2.source.ProgressiveMediaSource.Factory(
                 new com.google.android.exoplayer2.upstream.DefaultDataSourceFactory(this, "motion-test"))
                 .createMediaSource(android.net.Uri.parse("asset:///motion.mp4")));
+            exo.setRepeatMode(com.google.android.exoplayer2.Player.REPEAT_MODE_ALL);
             exo.setPlayWhenReady(true);
         }, 8000);
 """)

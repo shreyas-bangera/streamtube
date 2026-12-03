@@ -26,9 +26,8 @@ jobs:
 
       - name: Supply a moving video fixture to the test APK
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           mkdir -p smarttubetv/src/stphone/assets
-          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 45 -pix_fmt yuv420p -c:v libx264 -threads 2 -preset ultrafast smarttubetv/src/stphone/assets/motion.mp4
+          base64 -d .github/mini-motion-clip.b64 > smarttubetv/src/stphone/assets/motion.mp4
           python3 .github/mini-motion-fixture.py
 
       - name: Build
@@ -70,7 +69,6 @@ jobs:
       - name: Tools for the frame strips
         run: |
           cp apk/*.apk app.apk
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick > /dev/null
 
       - name: Enable KVM
         run: |

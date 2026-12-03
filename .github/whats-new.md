@@ -1,7 +1,3 @@
-- Smoother Shorts — Swiping through Shorts is faster: the next one is ready before you get there, even when you swipe quickly, and there's no loading spinner.
-- Shorts look like YouTube — A heart with the likes, comments with their count, Save and Share on the side, and a heart when you double tap. A speaker at the top mutes every Short.
-- Your notifications, like YouTube — The Notifications tab shows the same notifications as the YouTube app on your account, with "This week" and "Older", a blue dot on the ones you haven't seen, and ⋮ to share or hide one.
-- History like YouTube — A big title, a search box for your watch history, and All / Videos / Shorts. The Shorts you watch show in a row of tall tiles, and in History on the You page too.
-- Feed like YouTube — Video pictures on Home and in your feeds now go edge to edge.
-- Glow in full screen — In full screen, the black bars beside the video glow softly with its colours.
-- Fixes — No more notifications from YouTube's own channels you never followed, and a video opened from a notification or a link shows its title.
+- Remember brightness — Turn on this option in Settings → Customize → Player to reuse your last brightness level in fullscreen videos, including downloads.
+- Easier to read — Background check in Notifications settings shows the battery status below the description.
+- Smoother mini-player — The player holds the last picture until the mini-player draws the video, reducing flashes when you minimize.

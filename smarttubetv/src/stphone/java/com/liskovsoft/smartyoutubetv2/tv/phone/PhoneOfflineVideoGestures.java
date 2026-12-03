@@ -73,17 +73,20 @@ final class PhoneOfflineVideoGestures implements View.OnTouchListener {
 
     void fullscreen(boolean value) {
         if (fullscreen && !value) {
-            WindowManager.LayoutParams attrs = activity.getWindow().getAttributes();
-            attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-            activity.getWindow().setAttributes(attrs);
             stop();
+            setWindowBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
+        } else if (!fullscreen && value) {
+            float remembered = PhoneTweaks.rememberedBrightness(activity);
+            if (remembered >= 0f) {
+                setWindowBrightness(remembered);
+            }
         }
         fullscreen = value;
     }
 
     void stop() {
         cancelTap(null);
-        changingLevel = false;
+        finishLevelChange();
         pullingForPip = false;
         ignoreTouch = true;
         surface.removeCallbacks(hideFeedback);
@@ -127,7 +130,7 @@ final class PhoneOfflineVideoGestures implements View.OnTouchListener {
             case MotionEvent.ACTION_CANCEL:
                 cancelTap(event);
                 ignoreTouch = true;
-                changingLevel = false;
+                finishLevelChange();
                 pullingForPip = false;
                 break;
             case MotionEvent.ACTION_UP:
@@ -142,7 +145,7 @@ final class PhoneOfflineVideoGestures implements View.OnTouchListener {
                 }
                 if (changingLevel) {
                     updateLevel(event.getY());
-                    changingLevel = false;
+                    finishLevelChange();
                     return true;
                 }
                 break;
@@ -176,10 +179,8 @@ final class PhoneOfflineVideoGestures implements View.OnTouchListener {
         float level = Math.max(0f, Math.min(1f, startLevel + change));
         int icon;
         if (brightness) {
-            WindowManager.LayoutParams attrs = activity.getWindow().getAttributes();
             level = Math.max(0.01f, level);
-            attrs.screenBrightness = level;
-            activity.getWindow().setAttributes(attrs);
+            setWindowBrightness(level);
             icon = R.drawable.ic_phone_brightness;
         } else {
             int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
@@ -226,6 +227,19 @@ final class PhoneOfflineVideoGestures implements View.OnTouchListener {
     private float readVolume() {
         int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         return max > 0 ? audio.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) max : 0f;
+    }
+
+    private void finishLevelChange() {
+        if (changingLevel && brightness) {
+            PhoneTweaks.savePlaybackBrightness(activity, activity.getWindow().getAttributes().screenBrightness);
+        }
+        changingLevel = false;
+    }
+
+    private void setWindowBrightness(float brightness) {
+        WindowManager.LayoutParams attrs = activity.getWindow().getAttributes();
+        attrs.screenBrightness = brightness;
+        activity.getWindow().setAttributes(attrs);
     }
 
     private float readBrightness() {

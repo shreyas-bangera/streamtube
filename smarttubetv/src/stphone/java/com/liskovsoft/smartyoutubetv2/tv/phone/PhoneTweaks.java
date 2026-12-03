@@ -15,6 +15,8 @@ final class PhoneTweaks {
     private static final String KEY_LOCK_LYRICS = "lock_screen_lyrics";
     private static final String KEY_VOLUME_SWIPE = "volume_swipe";
     private static final String KEY_BRIGHTNESS_SWIPE = "brightness_swipe";
+    private static final String KEY_REMEMBER_BRIGHTNESS = "remember_brightness";
+    private static final String KEY_PLAYBACK_BRIGHTNESS = "playback_brightness";
     private static final String KEY_FEED_PLAYBACK = "feed_playback";
     static final int FEED_ALWAYS = 0;
     static final int FEED_WIFI = 1;
@@ -132,6 +134,29 @@ final class PhoneTweaks {
 
     static void setBrightnessSwipeEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_BRIGHTNESS_SWIPE, enabled).apply();
+    }
+
+    static boolean rememberBrightness(Context context) {
+        return prefs(context).getBoolean(KEY_REMEMBER_BRIGHTNESS, false);
+    }
+
+    static void setRememberBrightness(Context context, boolean enabled) {
+        SharedPreferences.Editor editor = prefs(context).edit().putBoolean(KEY_REMEMBER_BRIGHTNESS, enabled);
+        if (!enabled) {
+            editor.remove(KEY_PLAYBACK_BRIGHTNESS);
+        }
+        editor.apply();
+    }
+
+    /** A negative value leaves the player window on Android's normal brightness. */
+    static float rememberedBrightness(Context context) {
+        return rememberBrightness(context) ? prefs(context).getFloat(KEY_PLAYBACK_BRIGHTNESS, -1f) : -1f;
+    }
+
+    static void savePlaybackBrightness(Context context, float brightness) {
+        if (rememberBrightness(context) && brightness >= 0f && brightness <= 1f) {
+            prefs(context).edit().putFloat(KEY_PLAYBACK_BRIGHTNESS, Math.max(0.01f, brightness)).apply();
+        }
     }
 
     private static SharedPreferences prefs(Context context) {

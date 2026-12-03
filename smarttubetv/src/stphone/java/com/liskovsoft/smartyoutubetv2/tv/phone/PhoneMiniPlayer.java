@@ -437,12 +437,7 @@ final class PhoneMiniPlayer {
             }
             android.util.Log.d(TAG, "card: still " + (still != null) + ", shared video " + mShared);
             addView(mStill, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            if (mShared) {
-                // The texture already holds the current frame: it shows as soon as the card is drawn (a paused video
-                // sends no new frame to wait for)
-                mHandler.postDelayed(this::revealVideo, 200);
-            }
-
+            // Keep the still until this view draws the video. While paused, the still can remain on screen.
             int button = Math.round(30 * mDensity);
             int inset = Math.round(6 * mDensity);
             ImageView close = roundButton(host, R.drawable.ic_phone_close, R.string.phone_mini_close);
@@ -575,18 +570,6 @@ final class PhoneMiniPlayer {
             PhonePlaybackActivity player = sPlayer.get();
             SimpleExoPlayer exo = player != null ? player.exoPlayer() : null;
             return exo != null && exo.getVideoFormat() != null;
-        }
-
-        private void revealVideo() {
-            if (mGotFrame || mVideo.getParent() == null) {
-                return;
-            }
-            if (!hasVideo()) {
-                mHandler.postDelayed(this::revealVideo, 300); // the thumbnail stays until the video has a picture
-                return;
-            }
-            mGotFrame = true;
-            mStill.animate().alpha(0f).setDuration(120).withEndAction(() -> mStill.setVisibility(View.GONE)).start();
         }
 
         /** The card stops showing the video's texture (its last frame stays up) so the player screen can show it */

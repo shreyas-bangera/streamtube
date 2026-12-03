@@ -1853,10 +1853,11 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
                     () -> PhoneChannelBells.show(this)).summary(getString(R.string.phone_channel_notifications_summary)));
             // The check runs while the app is closed only if Android's battery saving lets it
             boolean free = PhoneNewVideos.isUnrestricted(this);
-            items.add(PhoneSetting.value(getString(R.string.phone_notify_background),
-                    getString(free ? R.string.phone_notify_background_on : R.string.phone_notify_background_off),
+            String backgroundStatus = getString(free ? R.string.phone_notify_background_on
+                    : R.string.phone_notify_background_off);
+            items.add(PhoneSetting.row(getString(R.string.phone_notify_background),
                     R.drawable.ic_phone_update, () -> PhoneNewVideos.askUnrestricted(this))
-                    .summary(getString(R.string.phone_notify_background_summary)));
+                    .summary(getString(R.string.phone_notify_background_summary) + "\n" + backgroundStatus));
             items.add(PhoneSetting.row(getString(R.string.phone_notify_check_now), R.drawable.ic_phone_search, this::checkNewVideosNow));
         }
 

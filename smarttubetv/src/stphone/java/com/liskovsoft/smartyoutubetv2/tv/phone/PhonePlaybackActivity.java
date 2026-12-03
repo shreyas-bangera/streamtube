@@ -419,6 +419,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         PhoneTheme.apply(this);
         PhoneUi.applyPhoneDensity(this);
         cancelPlaybackNotification();
+        restoreRememberedBrightness();
         applySystemBars();
         refreshPlaybackMode(); // the playback mode sheet may have changed it
         applyPrevNextButtons();
@@ -580,6 +581,8 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             mPortrait = portrait;
             if (portrait) {
                 resetBrightness(); // the brightness set in full screen was for full screen only
+            } else {
+                restoreRememberedBrightness();
             }
             if (mVideoBox != null) {
                 // A swipe into or out of full screen may still be letting the video settle
@@ -2395,9 +2398,11 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         updatePipParams(); // not into the floating window on the way to the mini player
         if (mPlayer.usesSharedVideo()) {
             // The card shows the video's texture from now on: this screen lets go of it (its last frame stays up here)
-            if (still != null && mPoster != null) {
+            if (mPoster != null && (still != null || mPoster.getDrawable() != null)) {
                 mPoster.animate().cancel();
-                mPoster.setImageBitmap(still);
+                if (still != null) {
+                    mPoster.setImageBitmap(still);
+                }
                 mPoster.setAlpha(1f);
                 mPoster.setVisibility(View.VISIBLE);
             }
@@ -2938,6 +2943,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                     }
                     return true;
                 }
+                if (mLevelMode == LEVEL_BRIGHTNESS) {
+                    PhoneTweaks.savePlaybackBrightness(this, getWindow().getAttributes().screenBrightness);
+                }
                 if (mLevelMode != LEVEL_NONE) {
                     mLevelMode = LEVEL_NONE;
                     mHandler.removeCallbacks(mHideLevel);
@@ -2985,6 +2993,13 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         if (attrs.screenBrightness != WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE) {
             attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             getWindow().setAttributes(attrs);
+        }
+    }
+
+    private void restoreRememberedBrightness() {
+        float brightness = PhoneTweaks.rememberedBrightness(this);
+        if (brightness >= 0f && !mPortrait && !mShortsMode && !isPip()) {
+            setBrightness(brightness);
         }
     }
 

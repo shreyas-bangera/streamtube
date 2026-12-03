@@ -12,13 +12,15 @@ adb shell am start -a android.intent.action.VIEW -d 'https://www.youtube.com/wat
 sleep 15
 adb shell dumpsys activity activities > smoke/before.txt
 grep -E '(topResumedActivity|mResumedActivity).*PhonePlaybackActivity' smoke/before.txt
-adb shell screenrecord --time-limit 8 /sdcard/transition.mp4 &
+adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 90 /sdcard/transition.mp4 &
 pid=$!
 sleep 1
 adb shell input swipe 540 300 540 365 350
 sleep 1
 adb shell input swipe 540 300 540 1350 600
-wait "$pid"
+sleep 5
+adb shell pkill -2 screenrecord || true
+wait "$pid" || true
 adb pull /sdcard/transition.mp4 smoke/transition.mp4
 adb logcat -d -s PhoneMiniPlayer > smoke/player.log
 adb shell uiautomator dump /sdcard/layout.xml

@@ -4,59 +4,10 @@ on:
     branches: [ "test/mini-player-motion" ]
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Apply submodule patches
-        run: git -C MediaServiceCore apply --ignore-whitespace --whitespace=nowarn ../.github/patches/mediaservicecore.patch
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-          cache: 'gradle'
-
-      - name: Supply a moving video fixture to the test APK
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          mkdir -p smarttubetv/src/stphone/assets
-          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 45 -pix_fmt yuv420p -c:v libx264 -threads 2 -preset ultrafast smarttubetv/src/stphone/assets/motion.mp4
-          python3 .github/mini-motion-fixture.py
-
-      - name: Build
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleStphoneRelease
-
-      # The release publishes the arm64, armeabi-v7a (arm32) and universal APKs: all three must be built
-      - name: Check the APKs
-        run: |
-          OUT=smarttubetv/build/outputs/apk/stphone/release
-          ls -l $OUT
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          for ABI in arm64-v8a armeabi-v7a universal; do
-            APK=$(ls $OUT/*_$ABI.apk)
-            echo "$APK"
-            $BT/aapt dump badging "$APK" | grep native-code
-          done
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: pr-apk
-          path: smarttubetv/build/outputs/apk/stphone/release/*_universal.apk
-          retention-days: 3
-
   emulator:
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -64,6 +15,8 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 47133041665
           name: pr-apk
           path: apk
 

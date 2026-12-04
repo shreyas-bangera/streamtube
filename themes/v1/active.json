@@ -9,7 +9,7 @@
   },
   "assets": {
     "logoOverlay": true,
-    "headerBackdrop": true,
+    "headerBackdrop": false,
     "fallingSnow": true,
     "footerArtwork": false
   }

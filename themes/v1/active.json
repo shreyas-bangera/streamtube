@@ -6,5 +6,11 @@
   "beta": {
     "header": "christmas-2026-v4/snowfall-header.webp",
     "snowfall": true
+  },
+  "assets": {
+    "logoOverlay": true,
+    "headerBackdrop": true,
+    "fallingSnow": true,
+    "footerArtwork": false
   }
 }

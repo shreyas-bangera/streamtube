@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "enabled": false,
+  "enabled": true,
   "logo": "christmas-2026-v2/santa-hat.webp",
   "header": "christmas-2026-v3/garland-snow.webp",
   "beta": {
@@ -9,7 +9,7 @@
   },
   "assets": {
     "logoOverlay": true,
-    "headerBackdrop": true,
+    "headerBackdrop": false,
     "fallingSnow": true,
     "footerArtwork": true
   }

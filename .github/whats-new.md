@@ -1,4 +1,1 @@
-- Seasonal themes — Home gets a festive header for Christmas and other occasions. Themes are on by default and can be turned off in Settings → Appearance → Seasonal themes.
-- Hide Shorts in search — Search results now respect your Hide Shorts settings. Regular videos still appear.
-- Remember fullscreen brightness — Turn on Settings → Customize → Player → Remember brightness to reuse your last brightness level for streamed and downloaded videos.
-- Customize your app icon and name — Choose StreamTube or YouTube independently under Settings → App icon and App name. Your choices appear on your Android home screen and in the app header. The selected icon also appears in notifications.
+- Christmas snowfall — The festive artwork and falling snow now fill the Home header, behind the transparent status bar and category tabs. The full Santa hat sits above the app logo.

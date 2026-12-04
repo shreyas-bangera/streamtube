@@ -17,6 +17,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import org.json.JSONException;
@@ -273,14 +274,15 @@ final class PhoneSeasonalTheme {
                 throw new JSONException("Unsupported seasonal theme format");
             }
             enabled = json.getBoolean("enabled");
-            snowfall = json.optBoolean("snowfall", false);
+            JSONObject beta = BuildConfig.PHONE_BETA ? json.optJSONObject("beta") : null;
+            snowfall = beta != null && beta.has("snowfall") ? beta.getBoolean("snowfall") : json.optBoolean("snowfall", false);
             startsAt = date(json, "startsAt", 0);
             endsAt = date(json, "endsAt", Long.MAX_VALUE);
             if (endsAt <= startsAt) {
                 throw new JSONException("Invalid seasonal theme schedule");
             }
             hat = artwork(json, "logo");
-            header = artwork(json, "header");
+            header = artwork(beta != null && beta.has("header") ? beta : json, "header");
             footer = artwork(json, "footer");
         }
 

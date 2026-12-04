@@ -29,6 +29,7 @@
 
     <RelativeLayout
         android:id="@+id/phone_top_bar"
+        android:clipToPadding="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
@@ -38,8 +39,8 @@
             android:id="@+id/phone_seasonal_header"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_alignTop="@+id/phone_top_bar_content"
-            android:layout_alignBottom="@id/phone_top_bar_content"
+            android:layout_alignParentTop="true"
+            android:layout_alignBottom="@+id/phone_top_bar_content"
             android:alpha="0.82"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
@@ -49,7 +50,7 @@
             android:id="@+id/phone_seasonal_snowfall"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_alignTop="@id/phone_top_bar_content"
+            android:layout_alignParentTop="true"
             android:layout_alignBottom="@id/phone_top_bar_content"
             android:importantForAccessibility="no"
             android:visibility="gone" />
@@ -67,6 +68,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
+                    android:clipChildren="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="15dp"
@@ -94,10 +96,10 @@
 
                             <ImageView
                                 android:id="@+id/phone_seasonal_hat"
-                                android:layout_width="24dp"
-                                android:layout_height="19dp"
+                                android:layout_width="26dp"
+                                android:layout_height="21dp"
                                 android:layout_gravity="top|start"
-                                android:translationY="-5dp"
+                                android:translationY="-8dp"
                                 android:importantForAccessibility="no"
                                 android:scaleType="fitCenter"
                                 android:visibility="gone" />

@@ -190,6 +190,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
         super.onResume();
         sTaskId = getTaskId();
         mSeasonalTheme.resume();
+        updateSeasonalStatusBar();
         // New build waiting? A small Update card (can be turned off on the update screen)
         getWindow().getDecorView().postDelayed(() -> {
             if (!isFinishing() && !isDestroyed()) {
@@ -444,9 +445,39 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
         }
     }
 
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            updateSeasonalStatusBar();
+        }
+    }
+
+    void updateSeasonalStatusBar() {
+        if (mTopBar == null) {
+            return;
+        }
+        boolean showArtwork = mTopBar.getTranslationY() == 0f && mSeasonalTheme.hasHeaderArtwork();
+        findViewById(R.id.phone_status_scrim).setVisibility(showArtwork ? View.GONE : View.VISIBLE);
+        boolean lightStatusBar = !showArtwork && !PhoneTheme.isNight(this);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                int flag = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                controller.setSystemBarsAppearance(lightStatusBar ? flag : 0, flag);
+            }
+        } else {
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            int flag = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            decor.setSystemUiVisibility(lightStatusBar ? flags | flag : flags & ~flag);
+        }
+    }
+
     private void moveTopBar(float y) {
         mTopBar.setTranslationY(y);
         mStatusStrip.setVisibility(y < 0 ? View.VISIBLE : View.GONE);
+        updateSeasonalStatusBar();
         // The loading line sits under the top bar: move it with the bar
         View progress = findViewById(R.id.phone_progress_bar);
         if (progress != null) {
@@ -498,6 +529,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
     private void syncBarPadding() {
         View topBar = findViewById(R.id.phone_top_bar);
         int top = topBar.getHeight();
+        mSeasonalTheme.setTopInset(topBar.getPaddingTop());
         // The status bar area stays covered while the top bar slides away underneath
         View scrim = findViewById(R.id.phone_status_scrim);
         android.view.ViewGroup.LayoutParams scrimParams = scrim.getLayoutParams();

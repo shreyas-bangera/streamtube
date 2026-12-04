@@ -1,14 +1,22 @@
 package com.liskovsoft.smartyoutubetv2.tv.phone;
 
 import android.content.SharedPreferences;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.RelativeLayout;
+
+import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import org.json.JSONException;
@@ -76,6 +84,23 @@ final class PhoneSeasonalTheme {
     void setHome(boolean home) {
         mHome = home;
         apply();
+    }
+
+    boolean hasHeaderArtwork() {
+        return mHeader.getVisibility() == View.VISIBLE && mHeader.getDrawable() != null;
+    }
+
+    void setTopInset(int inset) {
+        setArtworkTopMargin(mHeader, -inset);
+        setArtworkTopMargin(mSnowfall, -inset);
+    }
+
+    private void setArtworkTopMargin(View view, int margin) {
+        RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) view.getLayoutParams();
+        if (params.topMargin != margin) {
+            params.topMargin = margin;
+            view.setLayoutParams(params);
+        }
     }
 
     void setBottomInset(int inset) {
@@ -170,7 +195,31 @@ final class PhoneSeasonalTheme {
         String header = visible ? theme.header : null;
         if (!Objects.equals(mHeaderArtwork, header)) {
             mHeaderArtwork = header;
-            setArtwork(mHeader, header);
+            setHeaderArtwork(header);
+        }
+    }
+
+    private void setHeaderArtwork(String url) {
+        Glide.with(mActivity).clear(mHeader);
+        mHeader.setImageDrawable(null);
+        mHeader.setVisibility(url != null ? View.VISIBLE : View.GONE);
+        mActivity.updateSeasonalStatusBar();
+        if (url != null) {
+            Glide.with(mActivity).load(url).diskCacheStrategy(DiskCacheStrategy.DATA)
+                    .listener(new RequestListener<Drawable>() {
+                        @Override
+                        public boolean onLoadFailed(@Nullable GlideException error, Object model,
+                                                    Target<Drawable> target, boolean first) {
+                            return false;
+                        }
+
+                        @Override
+                        public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target,
+                                                       DataSource dataSource, boolean first) {
+                            mHeader.post(mActivity::updateSeasonalStatusBar);
+                            return false;
+                        }
+                    }).into(mHeader);
         }
     }
 

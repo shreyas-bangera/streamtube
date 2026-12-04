@@ -38,6 +38,7 @@ final class PhoneSeasonalTheme {
     private final ImageView mHeader;
     private final ImageView mHat;
     private final ImageView mFooter;
+    private final PhoneSeasonalSnowfall mSnowfall;
     private final Runnable mRefresh = this::refresh;
     private final Runnable mBoundary = this::apply;
     private Theme mTheme;
@@ -55,6 +56,7 @@ final class PhoneSeasonalTheme {
         mHeader = activity.findViewById(R.id.phone_seasonal_header);
         mHat = activity.findViewById(R.id.phone_seasonal_hat);
         mFooter = activity.findViewById(R.id.phone_seasonal_footer);
+        mSnowfall = activity.findViewById(R.id.phone_seasonal_snowfall);
         try {
             mTheme = Theme.parse(mPrefs.getString("manifest", ""));
         } catch (JSONException | IllegalArgumentException ignored) {
@@ -91,6 +93,7 @@ final class PhoneSeasonalTheme {
 
     void pause() {
         mRunning = false;
+        mSnowfall.setSnowing(false);
         mHandler.removeCallbacks(mRefresh);
         mHandler.removeCallbacks(mBoundary);
     }
@@ -153,6 +156,7 @@ final class PhoneSeasonalTheme {
             }
         }
         boolean visible = mHome && theme != null && theme.enabled && now >= theme.startsAt && now < theme.endsAt;
+        mSnowfall.setSnowing(mRunning && visible && theme.snowfall);
         String hat = visible ? theme.hat : null;
         String footer = visible ? theme.footer : null;
         if (!Objects.equals(mHatArtwork, hat)) {
@@ -208,6 +212,7 @@ final class PhoneSeasonalTheme {
 
     private static final class Theme {
         final boolean enabled;
+        final boolean snowfall;
         final long startsAt;
         final long endsAt;
         final String hat;
@@ -219,6 +224,7 @@ final class PhoneSeasonalTheme {
                 throw new JSONException("Unsupported seasonal theme format");
             }
             enabled = json.getBoolean("enabled");
+            snowfall = json.optBoolean("snowfall", false);
             startsAt = date(json, "startsAt", 0);
             endsAt = date(json, "endsAt", Long.MAX_VALUE);
             if (endsAt <= startsAt) {

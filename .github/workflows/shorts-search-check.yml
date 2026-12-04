@@ -1,0 +1,53 @@
+name: Shorts search regression on Android 14
+on:
+  push:
+    branches: ["test/shorts-search-101"]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [baseline, fixed]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CHECK_BUILD: ${{ matrix.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 2
+      - run: git -C MediaServiceCore apply --ignore-whitespace --whitespace=nowarn ../.github/patches/mediaservicecore.patch
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+      - name: Build app with search data fixture
+        run: |
+          if [[ "$CHECK_BUILD" == baseline ]]; then
+            git restore --source=HEAD^ -- smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneSearchActivity.java
+          fi
+          python3 .github/shorts-search-check.py
+          chmod +x gradlew
+          ./gradlew assembleStphoneRelease
+          cp smarttubetv/build/outputs/apk/stphone/release/*_universal.apk app.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash .github/shorts-search-check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shorts-search-${{ matrix.build }}
+          path: evidence/

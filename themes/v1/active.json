@@ -9,8 +9,8 @@
   },
   "assets": {
     "logoOverlay": true,
-    "headerBackdrop": false,
+    "headerBackdrop": true,
     "fallingSnow": true,
-    "footerArtwork": false
+    "footerArtwork": true
   }
 }

@@ -1815,6 +1815,10 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
         items.add(PhoneSetting.header(getString(R.string.phone_settings_appearance)));
         items.add(PhoneSetting.dropDown(getString(R.string.phone_theme), getString(PhoneTheme.valueRes(PhoneTheme.get(this))),
                 R.drawable.ic_phone_brightness, this::pickTheme));
+        items.add(PhoneSetting.dropDown(getString(R.string.phone_app_icon), getString(PhoneAppIcon.nameRes(PhoneAppIcon.get(this))),
+                R.drawable.ic_phone_play, this::pickAppIcon));
+        items.add(PhoneSetting.dropDown(getString(R.string.phone_app_name), getString(PhoneAppIcon.appNameRes(PhoneAppIcon.getName(this))),
+                R.drawable.ic_phone_tune, this::pickAppName));
         addEngineSetting(items, engine, R.string.settings_main_ui);
         addEngineSetting(items, engine, R.string.settings_language_country);
 
@@ -1849,10 +1853,11 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
                     () -> PhoneChannelBells.show(this)).summary(getString(R.string.phone_channel_notifications_summary)));
             // The check runs while the app is closed only if Android's battery saving lets it
             boolean free = PhoneNewVideos.isUnrestricted(this);
-            items.add(PhoneSetting.value(getString(R.string.phone_notify_background),
-                    getString(free ? R.string.phone_notify_background_on : R.string.phone_notify_background_off),
+            String backgroundStatus = getString(free ? R.string.phone_notify_background_on
+                    : R.string.phone_notify_background_off);
+            items.add(PhoneSetting.row(getString(R.string.phone_notify_background),
                     R.drawable.ic_phone_update, () -> PhoneNewVideos.askUnrestricted(this))
-                    .summary(getString(R.string.phone_notify_background_summary)));
+                    .summary(getString(R.string.phone_notify_background_summary) + "\n" + backgroundStatus));
             items.add(PhoneSetting.row(getString(R.string.phone_notify_check_now), R.drawable.ic_phone_search, this::checkNewVideosNow));
         }
 
@@ -1934,6 +1939,73 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             return true;
         });
         menu.show();
+    }
+
+    /** Settings › App icon: StreamTube's or the YouTube logo on the home screen (a tick on the one in use) */
+    private void pickAppIcon(View anchor) {
+        int current = PhoneAppIcon.get(this);
+        PhonePlayerSheet.Sheet sheet = new PhonePlayerSheet.Sheet(this, getString(R.string.phone_app_icon));
+        int[] icons = {PhoneAppIcon.STREAMTUBE, PhoneAppIcon.YOUTUBE};
+        int[] previews = {R.mipmap.app_icon, R.drawable.phone_icon_preview_yt};
+        for (int i = 0; i < icons.length; i++) {
+            int icon = icons[i];
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(24), dp(10), dp(24), dp(10));
+            row.setBackgroundResource(R.drawable.phone_ripple);
+            ImageView tick = new ImageView(this);
+            tick.setImageResource(R.drawable.ic_phone_check);
+            tick.setImageTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.phone_text)));
+            tick.setVisibility(icon == current ? View.VISIBLE : View.INVISIBLE);
+            row.addView(tick, new LinearLayout.LayoutParams(dp(26), dp(26)));
+            ImageView preview = new ImageView(this);
+            preview.setImageResource(previews[i]);
+            preview.setClipToOutline(true);
+            android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+            shape.setCornerRadius(dp(14));
+            shape.setColor(0xFFFFFFFF);
+            preview.setBackground(shape);
+            LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(dp(56), dp(56));
+            previewParams.setMarginStart(dp(22));
+            row.addView(preview, previewParams);
+            TextView name = new TextView(this);
+            name.setText(PhoneAppIcon.nameRes(icon));
+            name.setTextColor(getResources().getColor(R.color.phone_text));
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            nameParams.setMarginStart(dp(20));
+            row.addView(name, nameParams);
+            row.setOnClickListener(v -> {
+                sheet.dismiss();
+                if (icon != current) {
+                    PhoneAppIcon.set(this, icon);
+                    PhoneAppIcon.applyTo(getWindow().getDecorView()); // the top bar's mark now
+                    android.widget.Toast.makeText(this, R.string.phone_app_icon_note, android.widget.Toast.LENGTH_LONG).show();
+                    refreshSettingsRows();
+                }
+            });
+            sheet.addView(row);
+        }
+        sheet.show();
+    }
+
+    /** Settings › App name: StreamTube or YouTube under the home screen icon (and in the top bar) */
+    private void pickAppName(View anchor) {
+        int current = PhoneAppIcon.getName(this);
+        PhonePlayerSheet.Sheet sheet = new PhonePlayerSheet.Sheet(this, getString(R.string.phone_app_name));
+        for (int name : new int[] {PhoneAppIcon.STREAMTUBE, PhoneAppIcon.YOUTUBE}) {
+            sheet.addRow(0, getString(PhoneAppIcon.appNameRes(name)), null,
+                    name == current, () -> {
+                        sheet.dismiss();
+                        if (name != current) {
+                            PhoneAppIcon.setName(this, name);
+                            PhoneAppIcon.applyTo(getWindow().getDecorView());
+                            android.widget.Toast.makeText(this, R.string.phone_app_name_note, android.widget.Toast.LENGTH_LONG).show();
+                            refreshSettingsRows();
+                        }
+                    });
+        }
+        sheet.show();
     }
 
     private void addEngineSetting(java.util.List<com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem> items,

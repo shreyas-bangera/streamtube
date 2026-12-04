@@ -91,6 +91,11 @@ public class PhoneCustomizeActivity extends PhoneActivity {
                     PhoneTweaks.setBrightnessSwipeEnabled(this, !PhoneTweaks.brightnessSwipeEnabled(this));
                     build();
                 }).summary(getString(R.string.phone_tweak_brightness_swipe_summary)));
+        row(PhoneSetting.toggle(getString(R.string.phone_tweak_remember_brightness), PhoneTweaks.rememberBrightness(this),
+                R.drawable.ic_phone_brightness, () -> {
+                    PhoneTweaks.setRememberBrightness(this, !PhoneTweaks.rememberBrightness(this));
+                    build();
+                }).summary(getString(R.string.phone_tweak_remember_brightness_summary)));
         row(PhoneSetting.toggle(getString(R.string.phone_tweak_lock_lyrics), PhoneTweaks.lockScreenLyrics(this), R.drawable.ic_phone_cc, () -> {
             PhoneTweaks.setLockScreenLyrics(this, !PhoneTweaks.lockScreenLyrics(this));
             build();
@@ -127,7 +132,7 @@ public class PhoneCustomizeActivity extends PhoneActivity {
 
     private void pickGlow(View anchor) {
         int current = PhoneTweaks.ambientGlow(this);
-        int[] glows = {PhoneTweaks.GLOW_SUBTLE, PhoneTweaks.GLOW_BALANCED, PhoneTweaks.GLOW_VIVID};
+        int[] glows = {PhoneTweaks.GLOW_SUBTLE, PhoneTweaks.GLOW_BALANCED, PhoneTweaks.GLOW_VIVID, PhoneTweaks.GLOW_CINEMA};
         android.widget.PopupMenu menu = new android.widget.PopupMenu(this, anchor, Gravity.END);
         for (int i = 0; i < glows.length; i++) {
             menu.getMenu().add(0, i, i, PhoneTweaks.glowNameRes(glows[i])).setCheckable(true).setChecked(glows[i] == current);

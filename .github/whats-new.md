@@ -1,7 +1,2 @@
-- Smoother Shorts — Swiping through Shorts is faster: the next one is ready before you get there, even when you swipe quickly, and there's no loading spinner.
-- Shorts look like YouTube — A heart with the likes, comments with their count, Save and Share on the side, and a heart when you double tap. A speaker at the top mutes every Short.
-- Your notifications, like YouTube — The Notifications tab shows the same notifications as the YouTube app on your account, with "This week" and "Older", a blue dot on the ones you haven't seen, and ⋮ to share or hide one.
-- History like YouTube — A big title, a search box for your watch history, and All / Videos / Shorts. The Shorts you watch show in a row of tall tiles, and in History on the You page too.
-- Feed like YouTube — Video pictures on Home and in your feeds now go edge to edge.
-- Glow in full screen — In full screen, the black bars beside the video glow softly with its colours.
-- Fixes — No more notifications from YouTube's own channels you never followed, and a video opened from a notification or a link shows its title.
+- Remember fullscreen brightness — Go to Settings → Customize → Player → Remember brightness. Turn it on to reuse your last fullscreen brightness for streamed and downloaded videos, so you don’t have to adjust it each time.
+- Customize your app icon and name — In Settings, use App icon and App name to choose StreamTube or YouTube for each. For example, you can use the YouTube icon and keep the StreamTube name. Both choices appear on your Android home screen and in the app header. The selected icon also appears in notifications.

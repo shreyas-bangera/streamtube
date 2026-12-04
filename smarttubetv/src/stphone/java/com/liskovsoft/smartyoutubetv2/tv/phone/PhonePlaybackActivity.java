@@ -419,6 +419,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         PhoneTheme.apply(this);
         PhoneUi.applyPhoneDensity(this);
         cancelPlaybackNotification();
+        restoreRememberedBrightness();
         applySystemBars();
         refreshPlaybackMode(); // the playback mode sheet may have changed it
         applyPrevNextButtons();
@@ -430,6 +431,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         refreshDetails();
         mPipState = null;
         updatePipParams(); // Android 12+: arms the automatic floating window for the home gesture
+        if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
+            mHandler.post(this::prepareMiniPlayerBackdrop);
+        }
     }
 
     @Override
@@ -580,6 +584,11 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             mPortrait = portrait;
             if (portrait) {
                 resetBrightness(); // the brightness set in full screen was for full screen only
+                if (mMiniPlayerBackdrop == null && PhoneMiniPlayer.usesDirectWindowHandoff()) {
+                    mHandler.post(this::prepareMiniPlayerBackdrop);
+                }
+            } else {
+                restoreRememberedBrightness();
             }
             if (mVideoBox != null) {
                 // A swipe into or out of full screen may still be letting the video settle
@@ -1893,6 +1902,34 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     /** True when a quick downward drag that started on the video ends (YouTube: drag the player down) */
     private boolean mShrinkDragging;
     private android.animation.ValueAnimator mShrinkAnimator;
+    private android.graphics.drawable.BitmapDrawable mMiniPlayerBackdrop;
+
+    private void prepareMiniPlayerBackdrop() {
+        if (!mResumed || !mPortrait || mShortsMode || mMusicMode || mMinimizing || mShrinkDragging || isPip()) {
+            return;
+        }
+        android.graphics.Bitmap snapshot = PhoneMiniPlayer.captureHost(this);
+        mMiniPlayerBackdrop = snapshot != null ? new android.graphics.drawable.BitmapDrawable(getResources(), snapshot) : null;
+        if (mMiniPlayerBackdrop != null) {
+            mMiniPlayerBackdrop.setGravity(android.view.Gravity.FILL);
+        }
+    }
+
+    private void showMiniPlayerBackdrop() {
+        if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
+            if (mMiniPlayerBackdrop != null) {
+                mRoot.setBackground(mMiniPlayerBackdrop);
+            }
+        } else {
+            setSeeThrough(true);
+        }
+    }
+
+    private void hideMiniPlayerBackdrop() {
+        if (mMiniPlayerBackdrop != null && mRoot.getBackground() == mMiniPlayerBackdrop) {
+            mRoot.setBackgroundColor(Color.BLACK);
+        }
+    }
 
     /**
      * Drag the video down: it moves and shrinks with the finger while the details fade, then becomes the floating
@@ -1912,6 +1949,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop() * 2;
                 if (dy > slop && dy > dx * 1.5f) {
                     mShrinkDragging = true;
+                    ambientTick();
                     if (mShrinkAnimator != null) {
                         mShrinkAnimator.cancel();
                     }
@@ -1926,7 +1964,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                     cancel.recycle();
                     mRouteTouchToPlayer = null;
                     showPhoneControls(false);
-                    setSeeThrough(true); // the screen underneath shows while the video shrinks
+                    showMiniPlayerBackdrop();
                 } else {
                     return false;
                 }
@@ -1981,7 +2019,12 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 @Override
                 public void onAnimationEnd(android.animation.Animator animation) {
                     if (!mShrinkDragging) {
+                        hideMiniPlayerBackdrop();
                         setSeeThrough(false); // back to the normal opaque player
+                        ambientTick();
+                        if (PhoneMiniPlayer.usesDirectWindowHandoff()) {
+                            showPhoneControls(true);
+                        }
                     }
                 }
             });
@@ -2024,6 +2067,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             mShrinkAnimator.cancel();
         }
         mShrinkDragging = false;
+        hideMiniPlayerBackdrop();
         setShrinkProgress(0);
         if (mVideoBox != null) {
             mVideoBox.setTranslationX(0); // the mini player shrink also moves it sideways
@@ -2272,8 +2316,15 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         }
         mShrinkDragging = false;
         mMinimizing = true;
+        ambientTick();
         showPhoneControls(false);
-        setSeeThrough(true);
+        float aspect = (float) mVideoBox.getWidth() / Math.max(1, mVideoBox.getHeight());
+        if (Build.VERSION.SDK_INT < 30) {
+            android.util.Log.d("PhoneMiniPlayer", "direct handoff on API " + Build.VERSION.SDK_INT);
+            copyFrame(still -> handOffToCard(still, aspect));
+            return;
+        }
+        showMiniPlayerBackdrop();
 
         Rect from = videoRectOnScreen();
         int[] parent = new int[2];
@@ -2281,7 +2332,6 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         float baseLeft = parent[0] + mVideoBox.getLeft();
         float baseTop = parent[1] + mVideoBox.getTop();
         float width = mVideoBox.getWidth();
-        float aspect = width / Math.max(1, mVideoBox.getHeight());
         Rect to = PhoneMiniPlayer.dockRect(this, aspect);
         if (from == null) {
             from = new Rect((int) baseLeft, (int) baseTop, (int) (baseLeft + width), (int) (baseTop + mVideoBox.getHeight()));
@@ -2293,13 +2343,6 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         float endX = to.left - baseLeft;
         float endY = to.top - baseTop;
         float detailsAlpha = mDetails != null ? mDetails.getAlpha() : 0f;
-        if (Build.VERSION.SDK_INT < 30) {
-            // Android 10 and older can't make the player see-through: the screen underneath would only show at the
-            // end, so the card takes over at once (it opens at its spot with this frame)
-            copyFrame(still -> handOffToCard(still, aspect));
-            return;
-        }
-
         mVideoBox.setPivotX(0);
         mVideoBox.setPivotY(0);
         mShrinkAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
@@ -2395,9 +2438,11 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         updatePipParams(); // not into the floating window on the way to the mini player
         if (mPlayer.usesSharedVideo()) {
             // The card shows the video's texture from now on: this screen lets go of it (its last frame stays up here)
-            if (still != null && mPoster != null) {
+            if (mPoster != null && (still != null || mPoster.getDrawable() != null)) {
                 mPoster.animate().cancel();
-                mPoster.setImageBitmap(still);
+                if (still != null) {
+                    mPoster.setImageBitmap(still);
+                }
                 mPoster.setAlpha(1f);
                 mPoster.setVisibility(View.VISIBLE);
             }
@@ -2736,16 +2781,22 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 && PhoneAmbient.isDark(getResources().getColor(R.color.phone_bg)) && PhoneTweaks.ambient(this);
         // Full screen with the comments beside the video: the glow fills the black around it (any theme, as YouTube)
         want = want || mPlayer != null && mGlowApplied && (mSideApplied || PhoneTweaks.ambient(this));
+        want &= !mShrinkDragging && mShrinkOffset == 0 && !mMinimizing && !mMinimized;
         boolean was = mAmbient.isActive();
         mAmbient.setActive(want);
+        if (want && !mSeeThrough) {
+            mAmbient.keepAttached(); // (the drag down to the mini player had put a plain background in its place)
+        }
         if (!want) {
             mAmbientAt = 0;
             return;
         }
         mAmbient.setStrength(PhoneTweaks.ambientStrength(this));
+        mAmbient.setCinema(PhoneTweaks.ambientCinema(this));
         long now = android.os.SystemClock.uptimeMillis();
         boolean playing = mPlayer.getPlayWhenReady();
-        if (!was || mAmbientAt == 0 || playing && now - mAmbientAt >= 1500) {
+        long every = mAmbient.isCinema() ? 300 : 1500; // cinema follows the picture closely
+        if (!was || mAmbientAt == 0 || playing && now - mAmbientAt >= every) {
             android.graphics.Bitmap frame = mPlayer.videoFrame(32, 18);
             if (frame != null) {
                 mAmbientAt = now;
@@ -2933,6 +2984,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                     }
                     return true;
                 }
+                if (mLevelMode == LEVEL_BRIGHTNESS) {
+                    PhoneTweaks.savePlaybackBrightness(this, getWindow().getAttributes().screenBrightness);
+                }
                 if (mLevelMode != LEVEL_NONE) {
                     mLevelMode = LEVEL_NONE;
                     mHandler.removeCallbacks(mHideLevel);
@@ -2980,6 +3034,13 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         if (attrs.screenBrightness != WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE) {
             attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             getWindow().setAttributes(attrs);
+        }
+    }
+
+    private void restoreRememberedBrightness() {
+        float brightness = PhoneTweaks.rememberedBrightness(this);
+        if (brightness >= 0f && !mPortrait && !mShortsMode && !isPip()) {
+            setBrightness(brightness);
         }
     }
 
@@ -4437,7 +4498,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         }
 
         final androidx.core.app.NotificationCompat.Builder builder = new androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL)
-                .setSmallIcon(R.drawable.ic_phone_play)
+                .setSmallIcon(PhoneAppIcon.notificationIcon(this))
                 .setContentTitle(video.getTitle())
                 .setContentText(video.getAuthor())
                 .setContentIntent(contentIntent)

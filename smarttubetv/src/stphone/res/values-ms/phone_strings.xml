@@ -380,4 +380,13 @@
     <string name="phone_notify_older">Lebih lama</string>
     <string name="phone_notify_turn_off">Matikan pemberitahuan daripada saluran ini</string>
     <string name="phone_notify_hide">Sembunyikan pemberitahuan ini</string>
+    <string name="phone_app_icon">Ikon aplikasi</string>
+    <string name="phone_app_icon_streamtube">StreamTube</string>
+    <string name="phone_app_icon_youtube">Logo YouTube</string>
+    <string name="phone_app_icon_note">Skrin utama akan menunjukkan ikon baharu sebentar lagi.</string>
+    <string name="phone_tweak_glow_cinema">Pawagam</string>
+    <string name="phone_app_name">Nama aplikasi</string>
+    <string name="phone_app_name_streamtube">StreamTube</string>
+    <string name="phone_app_name_youtube">YouTube</string>
+    <string name="phone_app_name_note">Skrin utama akan menunjukkan nama baharu sebentar lagi.</string>
 </resources>

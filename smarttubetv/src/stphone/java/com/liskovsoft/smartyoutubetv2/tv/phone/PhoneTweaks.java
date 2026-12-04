@@ -15,6 +15,8 @@ final class PhoneTweaks {
     private static final String KEY_LOCK_LYRICS = "lock_screen_lyrics";
     private static final String KEY_VOLUME_SWIPE = "volume_swipe";
     private static final String KEY_BRIGHTNESS_SWIPE = "brightness_swipe";
+    private static final String KEY_REMEMBER_BRIGHTNESS = "remember_brightness";
+    private static final String KEY_PLAYBACK_BRIGHTNESS = "playback_brightness";
     private static final String KEY_FEED_PLAYBACK = "feed_playback";
     static final int FEED_ALWAYS = 0;
     static final int FEED_WIFI = 1;
@@ -23,6 +25,8 @@ final class PhoneTweaks {
     static final int GLOW_SUBTLE = 0;
     static final int GLOW_BALANCED = 1;
     static final int GLOW_VIVID = 2;
+    /** Cinema: the strongest glow, richer colours following the picture closely, spread wide (like an Ambilight TV) */
+    static final int GLOW_CINEMA = 3;
 
     private PhoneTweaks() {
     }
@@ -93,11 +97,16 @@ final class PhoneTweaks {
     /** The glow's strength (how opaque the video's colours are around it) */
     static float ambientStrength(Context context) {
         int glow = ambientGlow(context);
-        return glow == GLOW_SUBTLE ? 0.34f : glow == GLOW_VIVID ? 0.72f : 0.52f;
+        return glow == GLOW_SUBTLE ? 0.34f : glow == GLOW_VIVID ? 0.72f : glow == GLOW_CINEMA ? 1f : 0.52f;
+    }
+
+    static boolean ambientCinema(Context context) {
+        return ambientGlow(context) == GLOW_CINEMA;
     }
 
     static int glowNameRes(int glow) {
-        return glow == GLOW_SUBTLE ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_subtle
+        return glow == GLOW_CINEMA ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_cinema
+                : glow == GLOW_SUBTLE ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_subtle
                 : glow == GLOW_VIVID ? com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_vivid
                 : com.liskovsoft.smartyoutubetv2.tv.R.string.phone_tweak_glow_balanced;
     }
@@ -125,6 +134,29 @@ final class PhoneTweaks {
 
     static void setBrightnessSwipeEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_BRIGHTNESS_SWIPE, enabled).apply();
+    }
+
+    static boolean rememberBrightness(Context context) {
+        return prefs(context).getBoolean(KEY_REMEMBER_BRIGHTNESS, false);
+    }
+
+    static void setRememberBrightness(Context context, boolean enabled) {
+        SharedPreferences.Editor editor = prefs(context).edit().putBoolean(KEY_REMEMBER_BRIGHTNESS, enabled);
+        if (!enabled) {
+            editor.remove(KEY_PLAYBACK_BRIGHTNESS);
+        }
+        editor.apply();
+    }
+
+    /** A negative value leaves the player window on Android's normal brightness. */
+    static float rememberedBrightness(Context context) {
+        return rememberBrightness(context) ? prefs(context).getFloat(KEY_PLAYBACK_BRIGHTNESS, -1f) : -1f;
+    }
+
+    static void savePlaybackBrightness(Context context, float brightness) {
+        if (rememberBrightness(context) && brightness >= 0f && brightness <= 1f) {
+            prefs(context).edit().putFloat(KEY_PLAYBACK_BRIGHTNESS, Math.max(0.01f, brightness)).apply();
+        }
     }
 
     private static SharedPreferences prefs(Context context) {

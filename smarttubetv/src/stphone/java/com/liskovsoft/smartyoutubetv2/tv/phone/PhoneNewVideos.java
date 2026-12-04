@@ -657,7 +657,7 @@ final class PhoneNewVideos {
                         .setClass(context, SplashActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
-                        .setSmallIcon(R.drawable.ic_phone_play)
+                        .setSmallIcon(PhoneAppIcon.notificationIcon(context))
                         .setContentTitle(video.getAuthor())
                         .setContentText(video.getTitle())
                         .setStyle(new NotificationCompat.BigTextStyle().bigText(video.getTitle()))
@@ -673,7 +673,7 @@ final class PhoneNewVideos {
             }
             Intent tab = new Intent(context, PhoneNotificationsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             manager.notify(SUMMARY_ID, new NotificationCompat.Builder(context, CHANNEL)
-                    .setSmallIcon(R.drawable.ic_phone_play)
+                    .setSmallIcon(PhoneAppIcon.notificationIcon(context))
                     .setContentTitle(context.getResources().getQuantityString(R.plurals.phone_new_videos_count, fresh.size(), fresh.size()))
                     .setAutoCancel(true)
                     .setGroup(GROUP)

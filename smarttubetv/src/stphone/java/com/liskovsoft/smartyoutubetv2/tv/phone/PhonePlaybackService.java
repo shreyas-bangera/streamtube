@@ -106,7 +106,7 @@ public class PhonePlaybackService extends Service {
         Notification notification = sNotification;
         if (notification == null) {
             notification = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL)
-                    .setSmallIcon(R.drawable.ic_phone_play)
+                    .setSmallIcon(PhoneAppIcon.notificationIcon(this))
                     .setContentTitle(getString(R.string.app_name))
                     .setSilent(true)
                     .build();

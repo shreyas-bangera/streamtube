@@ -5,8 +5,10 @@ import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.Picture;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -17,6 +19,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.WindowManager;
 import android.view.HapticFeedbackConstants;
 import android.view.VelocityTracker;
 import android.view.animation.DecelerateInterpolator;
@@ -88,6 +91,10 @@ final class PhoneMiniPlayer {
     }
 
     /** A screen that can show the card came to the front */
+    static boolean usesDirectWindowHandoff() {
+        return Build.VERSION.SDK_INT >= 37; // Android 17
+    }
+
     static void onHostResumed(PhoneActivity host) {
         if (!host.hostsMiniPlayer()) {
             return;
@@ -120,6 +127,33 @@ final class PhoneMiniPlayer {
     static Class<? extends Activity> hostClass() {
         PhoneActivity host = sHost.get();
         return host != null && !host.isFinishing() && !host.isDestroyed() ? host.getClass() : null;
+    }
+
+    /** Draw the host's content without the card, which is a sibling of the content view. */
+    static Bitmap captureHost(PhonePlaybackActivity player) {
+        PhoneActivity host = sHost.get();
+        if (host == null || host.isFinishing() || host.isDestroyed() || host.getTaskId() != player.getTaskId()
+                || (host.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0) {
+            return null;
+        }
+        ViewGroup content = host.findViewById(android.R.id.content);
+        View page = content != null ? content.getChildAt(0) : null;
+        if (page == null || page.getWidth() <= 0 || page.getHeight() <= 0
+                || page.getResources().getConfiguration().orientation
+                != player.getResources().getConfiguration().orientation) {
+            return null;
+        }
+        Picture picture = new Picture();
+        try {
+            page.draw(picture.beginRecording(page.getWidth(), page.getHeight()));
+            picture.endRecording();
+            float scale = Math.min(1f, 2400f / Math.max(page.getWidth(), page.getHeight()));
+            return Bitmap.createBitmap(picture, Math.round(page.getWidth() * scale),
+                    Math.round(page.getHeight() * scale), Bitmap.Config.ARGB_8888);
+        } catch (RuntimeException e) {
+            android.util.Log.d(TAG, "Could not draw the screen behind the player", e);
+            return null;
+        }
     }
 
     static boolean isActive() {
@@ -437,12 +471,7 @@ final class PhoneMiniPlayer {
             }
             android.util.Log.d(TAG, "card: still " + (still != null) + ", shared video " + mShared);
             addView(mStill, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            if (mShared) {
-                // The texture already holds the current frame: it shows as soon as the card is drawn (a paused video
-                // sends no new frame to wait for)
-                mHandler.postDelayed(this::revealVideo, 200);
-            }
-
+            // Keep the still until this view draws the video. While paused, the still can remain on screen.
             int button = Math.round(30 * mDensity);
             int inset = Math.round(6 * mDensity);
             ImageView close = roundButton(host, R.drawable.ic_phone_close, R.string.phone_mini_close);
@@ -577,18 +606,6 @@ final class PhoneMiniPlayer {
             return exo != null && exo.getVideoFormat() != null;
         }
 
-        private void revealVideo() {
-            if (mGotFrame || mVideo.getParent() == null) {
-                return;
-            }
-            if (!hasVideo()) {
-                mHandler.postDelayed(this::revealVideo, 300); // the thumbnail stays until the video has a picture
-                return;
-            }
-            mGotFrame = true;
-            mStill.animate().alpha(0f).setDuration(120).withEndAction(() -> mStill.setVisibility(View.GONE)).start();
-        }
-
         /** The card stops showing the video's texture (its last frame stays up) so the player screen can show it */
         void letGoOfVideo() {
             if (!mShared || mVideo.getParent() == null) {
@@ -696,8 +713,34 @@ final class PhoneMiniPlayer {
             if (!mGotFrame && (!mShared || hasVideo())) {
                 mGotFrame = true;
                 android.util.Log.d(TAG, "first frame");
-                mStill.animate().alpha(0f).setDuration(120).withEndAction(() -> mStill.setVisibility(View.GONE)).start();
+                if (usesDirectWindowHandoff()) {
+                    revealAfterWindowHandoff();
+                } else {
+                    mStill.animate().alpha(0f).setDuration(120).withEndAction(() -> mStill.setVisibility(View.GONE)).start();
+                }
             }
+        }
+
+        @Override
+        public void onWindowFocusChanged(boolean hasWindowFocus) {
+            super.onWindowFocusChanged(hasWindowFocus);
+            if (hasWindowFocus && usesDirectWindowHandoff()) {
+                revealAfterWindowHandoff();
+            }
+        }
+
+        private void revealAfterWindowHandoff() {
+            if (!mGotFrame || !hasWindowFocus() || mStill.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            // Present one picture at a time after the host window takes focus. A crossfade blends two video frames.
+            postOnAnimation(() -> {
+                if (isAttachedToWindow() && hasWindowFocus() && mGotFrame && mVideo.getParent() == this
+                        && mVideo.isAvailable() && (!mShared || PhoneVideoSurface.ownerIs(mVideo))) {
+                    mStill.setVisibility(View.GONE);
+                    android.util.Log.d(TAG, "live frame shown after window handoff");
+                }
+            });
         }
 
         // endregion

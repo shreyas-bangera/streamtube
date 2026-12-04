@@ -80,6 +80,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
     private Object mSubsAllContent; // the feed of all channels, put back when the channel is unselected
     private io.reactivex.disposables.Disposable mSubsChannelAction;
     private ImageView mTopAvatar;
+    private PhoneSeasonalTheme mSeasonalTheme;
     private SettingsGroup mSettingsGroup; // last Settings content, rebuilt when the notification setting changes
 
     /** The task Home lives in: the player belongs in the same one (one card in recents) */
@@ -98,6 +99,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
 
         applyInsets(findViewById(R.id.phone_root), findViewById(R.id.phone_top_bar), mBottomBar);
         setupList(this);
+        mSeasonalTheme = new PhoneSeasonalTheme(this);
         mFeedPreview = new PhoneFeedPreview(this, mList, new PhoneFeedPreview.Host() {
             @Override
             public boolean previewsWanted() {
@@ -187,6 +189,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
     protected void onResume() {
         super.onResume();
         sTaskId = getTaskId();
+        mSeasonalTheme.resume();
         // New build waiting? A small Update card (can be turned off on the update screen)
         getWindow().getDecorView().postDelayed(() -> {
             if (!isFinishing() && !isDestroyed()) {
@@ -287,6 +290,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
 
     @Override
     protected void onPause() {
+        mSeasonalTheme.pause();
         super.onPause();
         if (mFeedPreview != null) {
             mFeedPreview.onPause(); // the player, another page, the home screen, screen off: no preview
@@ -307,6 +311,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
 
     @Override
     protected void onDestroy() {
+        mSeasonalTheme.destroy();
         super.onDestroy();
         MediaServiceManager.instance().removeAccountListener(this);
         if (mYou != null) {
@@ -504,6 +509,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             mRefresh.setProgressViewOffset(false, top - dp(40), top + dp(24)); // the spinner comes out under the top bar
         }
         int bottom = mBottomBar.getHeight();
+        updateSeasonalFooter();
         if (mList.getPaddingTop() != top || mList.getPaddingBottom() != bottom + dp(8)) {
             // At the top of the list: it stays at the top when the top bar grows or shrinks (e.g. the You page's
             // account header filling in with the name and buttons). Otherwise the first row, the History shelf's
@@ -520,6 +526,10 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             params.topMargin = top;
             progress.setLayoutParams(params);
         }
+    }
+
+    void updateSeasonalFooter() {
+        mSeasonalTheme.setBottomInset(mBottomBar.getHeight() + PhoneUpdateBanner.heightOn(this));
     }
 
     private void setupTopBar() {
@@ -768,6 +778,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
     }
 
     private void updateChips() {
+        mSeasonalTheme.setHome(mCurrentTab == TAB_HOME);
         mChips.removeAllViews();
         List<BrowseSection> sections = sectionsOfTab(mCurrentTab);
 
@@ -1815,6 +1826,11 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
         items.add(PhoneSetting.header(getString(R.string.phone_settings_appearance)));
         items.add(PhoneSetting.dropDown(getString(R.string.phone_theme), getString(PhoneTheme.valueRes(PhoneTheme.get(this))),
                 R.drawable.ic_phone_brightness, this::pickTheme));
+        items.add(PhoneSetting.toggle(getString(R.string.phone_seasonal_themes), mSeasonalTheme.isAutomatic(),
+                R.drawable.ic_phone_tune, () -> {
+                    mSeasonalTheme.setAutomatic(!mSeasonalTheme.isAutomatic());
+                    refreshSettingsRows();
+                }).summary(getString(R.string.phone_seasonal_themes_summary)));
         items.add(PhoneSetting.dropDown(getString(R.string.phone_app_icon), getString(PhoneAppIcon.nameRes(PhoneAppIcon.get(this))),
                 R.drawable.ic_phone_play, this::pickAppIcon));
         items.add(PhoneSetting.dropDown(getString(R.string.phone_app_name), getString(PhoneAppIcon.appNameRes(PhoneAppIcon.getName(this))),

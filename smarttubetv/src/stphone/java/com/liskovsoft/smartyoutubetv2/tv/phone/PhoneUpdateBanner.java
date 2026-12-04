@@ -33,6 +33,13 @@ final class PhoneUpdateBanner {
         return banner.getHeight() + (int) (12 * activity.getResources().getDisplayMetrics().density);
     }
 
+    private static void updateOverlays(Activity activity) {
+        PhoneMiniPlayer.replace();
+        if (activity instanceof PhoneBrowseActivity) {
+            ((PhoneBrowseActivity) activity).updateSeasonalFooter();
+        }
+    }
+
     static void show(Activity activity, int build) {
         ViewGroup content = activity.findViewById(android.R.id.content);
         if (content == null) {
@@ -99,16 +106,16 @@ final class PhoneUpdateBanner {
         params.bottomMargin = (bottomBar != null ? bottomBar.getHeight() : 0) + side;
         content.addView(card, params);
         sBanner = new java.lang.ref.WeakReference<>(card);
-        card.post(PhoneMiniPlayer::replace); // the mini player makes room
+        card.post(() -> updateOverlays(activity));
 
         Runnable hide = () -> card.animate().alpha(0f).translationY(24 * density).setDuration(200)
                 .withEndAction(() -> {
                     content.removeView(card);
-                    PhoneMiniPlayer.replace();
+                    updateOverlays(activity);
                 }).start();
         View.OnClickListener open = v -> {
             content.removeView(card);
-            PhoneMiniPlayer.replace();
+            updateOverlays(activity);
             PhoneUpdater.open(activity);
         };
         card.setOnClickListener(open);

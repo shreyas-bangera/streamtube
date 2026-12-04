@@ -35,91 +35,123 @@
         android:background="@color/phone_bg"
         android:orientation="vertical">
 
-        <!-- Sized like the YouTube app's header: logo and search at the same size and spot -->
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="15dp"
-            android:paddingEnd="0dp">
+            android:layout_height="44dp">
 
+            <ImageView
+                android:id="@+id/phone_seasonal_header"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_gravity="top"
+                android:alpha="0.82"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:visibility="gone" />
+
+            <!-- Sized like the YouTube app's header: logo and search at the same size and spot -->
             <LinearLayout
-                android:id="@+id/phone_logo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingStart="15dp"
+                android:paddingEnd="0dp">
 
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_phone_brand"
-                android:tag="phone_brand" />
-
-                <TextView
+                <LinearLayout
+                    android:id="@+id/phone_logo"
+                    android:clipChildren="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/oswald_semibold"
-                    android:includeFontPadding="false"
-                    android:text="@string/phone_brand_name"
-                    android:tag="phone_brand_name"
-                    android:textColor="@color/phone_text"
-                    android:textSize="19sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
+                    <FrameLayout
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:clipChildren="false">
+
+                        <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_phone_brand"
+                            android:tag="phone_brand" />
+
+                        <ImageView
+                            android:id="@+id/phone_seasonal_hat"
+                            android:layout_width="24dp"
+                            android:layout_height="19dp"
+                            android:layout_gravity="top|start"
+                            android:translationY="-5dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/oswald_semibold"
+                        android:includeFontPadding="false"
+                        android:text="@string/phone_brand_name"
+                        android:tag="phone_brand_name"
+                        android:textColor="@color/phone_text"
+                        android:textSize="19sp" />
+
+                </LinearLayout>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- Incognito on: tap to turn it off -->
+                <ImageView
+                    android:id="@+id/phone_incognito"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:padding="10dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/phone_incognito_on"
+                    android:src="@drawable/ic_phone_incognito"
+                    android:tint="@color/phone_text"
+                    android:visibility="gone" />
+
+                <!-- You tab only: Settings, as in the YouTube app -->
+                <ImageView
+                    android:id="@+id/phone_settings_button"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="12dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/phone_settings_open"
+                    android:src="@drawable/ic_phone_settings"
+                    android:tint="@color/phone_text"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/phone_search"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="11dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/phone_search_hint"
+                    android:src="@drawable/ic_phone_search"
+                    android:tint="@color/phone_text" />
+
+                <ImageView
+                    android:id="@+id/phone_top_avatar"
+                    android:visibility="gone"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="2dp"
+                    android:padding="9dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/phone_account"
+                    android:src="@drawable/ic_phone_account" />
             </LinearLayout>
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <!-- Incognito on: tap to turn it off -->
-            <ImageView
-                android:id="@+id/phone_incognito"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:padding="10dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/phone_incognito_on"
-                android:src="@drawable/ic_phone_incognito"
-                android:tint="@color/phone_text"
-                android:visibility="gone" />
-
-            <!-- You tab only: Settings, as in the YouTube app -->
-            <ImageView
-                android:id="@+id/phone_settings_button"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:padding="12dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/phone_settings_open"
-                android:src="@drawable/ic_phone_settings"
-                android:tint="@color/phone_text"
-                android:visibility="gone" />
-
-            <ImageView
-                android:id="@+id/phone_search"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:padding="11dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/phone_search_hint"
-                android:src="@drawable/ic_phone_search"
-                android:tint="@color/phone_text" />
-
-            <ImageView
-                android:id="@+id/phone_top_avatar"
-                android:visibility="gone"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="2dp"
-                android:padding="9dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/phone_account"
-                android:src="@drawable/ic_phone_account" />
-        </LinearLayout>
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/phone_account_header"
@@ -240,6 +272,15 @@
         android:layout_gravity="top"
         android:background="@color/phone_bg"
         android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/phone_seasonal_footer"
+        android:layout_width="match_parent"
+        android:layout_height="110dp"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
 
     <com.liskovsoft.smartyoutubetv2.tv.phone.PhoneTabBarView
         android:id="@+id/phone_bottom_bar"

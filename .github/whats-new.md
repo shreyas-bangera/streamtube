@@ -1,1 +1,1 @@
-- Hide Shorts in search — Search results now respect Hide Shorts everywhere and Hide Shorts from the search result. Regular videos still appear.
+- Seasonal themes — Home can dress up for Christmas and other occasions. Turn seasonal artwork on or off for your device in Settings → Appearance → Seasonal themes.

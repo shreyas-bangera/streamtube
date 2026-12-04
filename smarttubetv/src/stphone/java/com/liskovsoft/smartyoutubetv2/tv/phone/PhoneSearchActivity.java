@@ -31,6 +31,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,7 @@ import java.util.List;
  */
 public class PhoneSearchActivity extends PhoneActivity implements SearchView, FeedAdapter.Listener {
     private static final int REQUEST_VOICE = 4242;
+    private static final FeedAdapter.VideoFilter HIDE_SHORTS = video -> !video.isShorts;
 
     private SearchPresenter mPresenter;
     private EditText mQuery;
@@ -57,6 +59,7 @@ public class PhoneSearchActivity extends PhoneActivity implements SearchView, Fe
         applyInsets(findViewById(R.id.phone_root), findViewById(R.id.phone_top_bar), findViewById(R.id.phone_content));
         setupList(this);
         mAdapter.setShortsInPairs(true); // Shorts as tiles, as in the YouTube app
+        updateShortsFilter();
 
         mQuery = findViewById(R.id.phone_query);
         mClear = findViewById(R.id.phone_clear);
@@ -183,12 +186,23 @@ public class PhoneSearchActivity extends PhoneActivity implements SearchView, Fe
     @Override
     protected void onResume() {
         super.onResume();
+        updateShortsFilter();
         if (mMusicSwitch != null) {
             showMusicSwitch(); // (turned on from the Music page meanwhile)
         }
     }
 
     // endregion
+
+    private boolean hidesShorts() {
+        MediaServiceData settings = MediaServiceData.instance();
+        // The global Hide Shorts switch sets the search bit along with the other sections.
+        return settings.isContentHidden(MediaServiceData.CONTENT_SHORTS_SEARCH);
+    }
+
+    private void updateShortsFilter() {
+        mAdapter.setFilter(hidesShorts() ? HIDE_SHORTS : null);
+    }
 
     // region Search flow
 
@@ -273,6 +287,7 @@ public class PhoneSearchActivity extends PhoneActivity implements SearchView, Fe
                 if (!isFinishing() && !isDestroyed()) {
                     mAdapter.refresh();
                     shortsToQueue();
+                    checkScrollEndLater();
                 }
             });
         }
@@ -282,7 +297,7 @@ public class PhoneSearchActivity extends PhoneActivity implements SearchView, Fe
 
     /** The Shorts player playing this search's Shorts: the ones found since then join its list */
     private void shortsToQueue() {
-        if (!PhoneShortsQueue.isFromSearch()) {
+        if (hidesShorts() || !PhoneShortsQueue.isFromSearch()) {
             return;
         }
         List<Video> shorts = new ArrayList<>();

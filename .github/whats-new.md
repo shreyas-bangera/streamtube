@@ -1,2 +1,1 @@
-- Remember fullscreen brightness — Go to Settings → Customize → Player → Remember brightness. Turn it on to reuse your last fullscreen brightness for streamed and downloaded videos, so you don’t have to adjust it each time.
-- Customize your app icon and name — In Settings, use App icon and App name to choose StreamTube or YouTube for each. For example, you can use the YouTube icon and keep the StreamTube name. Both choices appear on your Android home screen and in the app header. The selected icon also appears in notifications.
+- Hide Shorts in search — Search results now respect Hide Shorts everywhere and Hide Shorts from the search result. Regular videos still appear.

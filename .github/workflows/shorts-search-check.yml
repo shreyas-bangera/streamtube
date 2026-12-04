@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 2
+          fetch-depth: 3
       - run: git -C MediaServiceCore apply --ignore-whitespace --whitespace=nowarn ../.github/patches/mediaservicecore.patch
       - uses: actions/setup-java@v4
         with:
@@ -28,7 +28,7 @@ jobs:
       - name: Build app with search data fixture
         run: |
           if [[ "$CHECK_BUILD" == baseline ]]; then
-            git restore --source=HEAD^ -- smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneSearchActivity.java
+            git restore --source=8ab0a0aaa6823f9b6e4ea560a8f708b1c2d98f4f -- smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneSearchActivity.java
           fi
           python3 .github/shorts-search-check.py
           chmod +x gradlew

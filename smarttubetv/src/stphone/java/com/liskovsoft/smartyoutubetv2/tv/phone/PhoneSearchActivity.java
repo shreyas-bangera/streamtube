@@ -196,8 +196,8 @@ public class PhoneSearchActivity extends PhoneActivity implements SearchView, Fe
 
     private boolean hidesShorts() {
         MediaServiceData settings = MediaServiceData.instance();
-        return settings.isContentHidden(MediaServiceData.CONTENT_SHORTS_ALL)
-                || settings.isContentHidden(MediaServiceData.CONTENT_SHORTS_SEARCH);
+        // The global Hide Shorts switch sets the search bit along with the other sections.
+        return settings.isContentHidden(MediaServiceData.CONTENT_SHORTS_SEARCH);
     }
 
     private void updateShortsFilter() {

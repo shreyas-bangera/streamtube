@@ -16,8 +16,12 @@ s = s.replace(anchor, anchor + '''
         if (fixture != null) {
             com.liskovsoft.youtubeapi.service.internal.MediaServiceData data =
                     com.liskovsoft.youtubeapi.service.internal.MediaServiceData.instance();
-            data.setContentHidden(data.CONTENT_SHORTS_ALL, "all".equals(fixture));
-            data.setContentHidden(data.CONTENT_SHORTS_SEARCH, "search".equals(fixture));
+            data.setContentHidden(data.CONTENT_SHORTS_ALL, false);
+            if ("all".equals(fixture)) {
+                data.setContentHidden(data.CONTENT_SHORTS_ALL, true);
+            } else if ("search".equals(fixture)) {
+                data.setContentHidden(data.CONTENT_SHORTS_SEARCH, true);
+            }
         }
 ''')
 anchor = '        mPresenter.onViewInitialized();'

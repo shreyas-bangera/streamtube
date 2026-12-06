@@ -323,9 +323,11 @@ final class PhoneYouDashboard {
             badgeParams.setMargins(0, 0, dp(6), dp(6));
             frame.addView(badge, badgeParams);
         } else if (icon == R.drawable.ic_phone_play || icon == R.drawable.ic_phone_bookmark
-                || icon == R.drawable.ic_phone_download) {
+                || icon == R.drawable.ic_phone_download || icon == R.drawable.ic_phone_unsubscribe) {
             int cover = R.drawable.phone_library_videos;
-            if (icon == R.drawable.ic_phone_bookmark) {
+            if (icon == R.drawable.ic_phone_unsubscribe) {
+                cover = R.drawable.phone_library_blocked;
+            } else if (icon == R.drawable.ic_phone_bookmark) {
                 cover = R.drawable.phone_library_moments;
             } else if (icon == R.drawable.ic_phone_download) {
                 cover = R.drawable.phone_library_downloads;

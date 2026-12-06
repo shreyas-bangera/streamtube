@@ -292,7 +292,8 @@ final class PhoneNewVideos {
             // Shorts too, unless they're switched off (Settings › Notifications) or the channel's bell says otherwise.
             long published = item.published;
             boolean recent = published <= 0 || (published > lastCheck - RECENT_MARGIN_MS && published > now - MAX_AGE_MS);
-            if (!seen.contains(id) && recent && (!item.isShort || wantsShorts(app, item.channelId))) {
+            if (!seen.contains(id) && recent && (!item.isShort || wantsShorts(app, item.channelId))
+                    && !PhoneShortsQueue.blocked(item.toVideo())) { // (none from a channel the user blocked)
                 fresh.add(item.toVideo());
             }
         }

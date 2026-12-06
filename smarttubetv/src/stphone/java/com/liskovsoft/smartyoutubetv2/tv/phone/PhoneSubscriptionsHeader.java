@@ -141,6 +141,17 @@ final class PhoneSubscriptionsHeader {
                 error -> { /* keep what is shown; the All link still lists the channels */ });
     }
 
+    private static boolean isBlocked(String channelId, String name) {
+        try {
+            com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData data =
+                    com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData.instance(
+                            com.liskovsoft.sharedutils.prefs.GlobalPreferences.context());
+            return !data.isEmpty() && data.containsChannel(channelId, name);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     private void showChannels(MediaGroup group) {
         if (!PhoneUi.isAlive(mActivity) || group == null || group.getMediaItems() == null) {
             return;
@@ -155,6 +166,9 @@ final class PhoneSubscriptionsHeader {
             }
             String title = item.getTitle().trim().toLowerCase();
             String channelId = item.getChannelId();
+            if (isBlocked(channelId, item.getTitle())) {
+                continue; // a channel the user blocked: not in the row, even while still subscribed
+            }
             if (seen.contains(title) || (channelId != null && seen.contains(channelId))) {
                 continue;
             }

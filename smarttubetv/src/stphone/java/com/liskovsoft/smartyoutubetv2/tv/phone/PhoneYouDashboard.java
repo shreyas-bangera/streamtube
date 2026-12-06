@@ -221,6 +221,34 @@ final class PhoneYouDashboard {
         addRow(mActivity.getString(R.string.phone_moments), null, null, R.drawable.ic_phone_bookmark,
                 () -> mActivity.startActivity(new android.content.Intent(mActivity, PhoneMomentsActivity.class)));
         addRow(mActivity.getString(R.string.phone_downloads), null, null, R.drawable.ic_phone_download, mCallback::openDownloads);
+        // Blocked channels: hidden everywhere, so this is the way back (tap one to unblock it)
+        com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData blocked =
+                com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData.instance(mActivity);
+        if (!blocked.isEmpty()) {
+            int count = blocked.getChannelCount();
+            addRow(mActivity.getString(R.string.header_blocked_channels),
+                    mActivity.getResources().getQuantityString(R.plurals.phone_blocked_count, count, count), null,
+                    R.drawable.ic_phone_unsubscribe, this::showBlocked);
+        }
+    }
+
+    /** The blocked channels: tap one to unblock it */
+    private void showBlocked() {
+        com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData blocked =
+                com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData.instance(mActivity);
+        PhonePlayerSheet.Sheet sheet = new PhonePlayerSheet.Sheet(mActivity, mActivity.getString(R.string.header_blocked_channels));
+        for (android.util.Pair<String, String> channel : blocked.getChannelIdsWithNames()) {
+            String name = channel.second != null ? channel.second : channel.first;
+            sheet.addRow(R.drawable.ic_phone_unsubscribe, name, mActivity.getString(R.string.phone_blocked_tap), null, false, () -> {
+                sheet.dismiss();
+                blocked.removeChannel(channel.first, channel.second);
+                blocked.persistNow();
+                android.widget.Toast.makeText(mActivity, mActivity.getString(R.string.phone_unblocked, name),
+                        android.widget.Toast.LENGTH_SHORT).show();
+                buildLibrary(); // the row's count (gone with the last one)
+            });
+        }
+        sheet.show();
     }
 
     /** Made by the user (no other channel named as its owner); a playlist of another channel was saved */
@@ -295,9 +323,11 @@ final class PhoneYouDashboard {
             badgeParams.setMargins(0, 0, dp(6), dp(6));
             frame.addView(badge, badgeParams);
         } else if (icon == R.drawable.ic_phone_play || icon == R.drawable.ic_phone_bookmark
-                || icon == R.drawable.ic_phone_download) {
+                || icon == R.drawable.ic_phone_download || icon == R.drawable.ic_phone_unsubscribe) {
             int cover = R.drawable.phone_library_videos;
-            if (icon == R.drawable.ic_phone_bookmark) {
+            if (icon == R.drawable.ic_phone_unsubscribe) {
+                cover = R.drawable.phone_library_blocked;
+            } else if (icon == R.drawable.ic_phone_bookmark) {
                 cover = R.drawable.phone_library_moments;
             } else if (icon == R.drawable.ic_phone_download) {
                 cover = R.drawable.phone_library_downloads;

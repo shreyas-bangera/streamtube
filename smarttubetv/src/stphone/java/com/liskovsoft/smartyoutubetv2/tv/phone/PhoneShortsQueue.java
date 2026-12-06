@@ -55,7 +55,7 @@ final class PhoneShortsQueue {
             return;
         }
         for (Video video : videos) {
-            if (video != null && video.videoId != null && indexOf(sVideos, video) < 0) {
+            if (video != null && video.videoId != null && !blocked(video) && indexOf(sVideos, video) < 0) {
                 sVideos.add(video);
             }
         }
@@ -69,7 +69,7 @@ final class PhoneShortsQueue {
         sResumeIndex = 0;
         sFromSearch = false;
         for (Video video : videos) {
-            if (video != null && video.videoId != null && indexOf(sVideos, video) < 0) {
+            if (video != null && video.videoId != null && !blocked(video) && indexOf(sVideos, video) < 0) {
                 sVideos.add(video);
             }
         }
@@ -84,6 +84,9 @@ final class PhoneShortsQueue {
 
     /** The Short the Shorts tab opens on */
     static synchronized Video startVideo() {
+        while (sResumeIndex < sVideos.size() && blocked(sVideos.get(sResumeIndex))) {
+            sResumeIndex++; // a channel blocked meanwhile
+        }
         return sResumeIndex < sVideos.size() ? sVideos.get(sResumeIndex) : null;
     }
 
@@ -171,6 +174,7 @@ final class PhoneShortsQueue {
                     }
                 }
             }
+            seeds.removeIf(PhoneShortsQueue::blocked); // never a blocked channel's, not even as a starting point
             android.util.Log.d("PhoneShorts", "personal: " + seeds.size() + " of the user's own Shorts");
             if (seeds.isEmpty()) {
                 synchronized (PhoneShortsQueue.class) {
@@ -305,13 +309,13 @@ final class PhoneShortsQueue {
             }
             Video video = Video.from(item);
             video.isShorts = true;
-            if (indexOf(sVideos, video) < 0) {
+            if (!blocked(video) && indexOf(sVideos, video) < 0) {
                 sVideos.add(video);
                 added++;
                 // One of the user's own Shorts after every two of the feed (signed in)
                 while (added % 2 == 0 && !sPending.isEmpty()) {
                     Video own = sPending.remove(0);
-                    if (indexOf(sVideos, own) < 0) {
+                    if (!blocked(own) && indexOf(sVideos, own) < 0) {
                         sVideos.add(own);
                         break;
                     }
@@ -343,7 +347,7 @@ final class PhoneShortsQueue {
         // The group comes from the Shorts section or a Shorts row: every item is a Short
         // (items there don't always carry the isShorts flag)
         for (Video video : new ArrayList<>(group.getVideos())) {
-            if (video != null && video.videoId != null && indexOf(sVideos, video) < 0) {
+            if (video != null && video.videoId != null && !blocked(video) && indexOf(sVideos, video) < 0) {
                 sVideos.add(video);
             }
         }
@@ -354,7 +358,25 @@ final class PhoneShortsQueue {
     }
 
     static synchronized List<Video> videos() {
-        return new ArrayList<>(sVideos);
+        // (a channel blocked while swiping: its Shorts are skipped from then on)
+        List<Video> list = new ArrayList<>(sVideos);
+        list.removeIf(PhoneShortsQueue::blocked);
+        return list;
+    }
+
+    /** A Short from a channel the user blocked (Block the channel): never shown */
+    static boolean blocked(Video video) {
+        if (video == null) {
+            return false;
+        }
+        try {
+            com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData data =
+                    com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData.instance(
+                            com.liskovsoft.sharedutils.prefs.GlobalPreferences.context());
+            return !data.isEmpty() && data.containsChannel(video.channelId, video.getAuthor());
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     static boolean contains(Video video) {

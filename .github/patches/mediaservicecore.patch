@@ -1579,7 +1579,7 @@ index 69c0a61..9c51dfb 100644
      public Observable<MediaItemFormatInfo> getFormatInfoObserve(MediaItem item) {
          return RxHelper.fromCallable(() -> getFormatInfo(item));
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java
-index 2c89758..8427688 100644
+index d76a5c6..7324369 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java
 @@ -54,6 +54,7 @@ public class YouTubeMediaItemFormatInfo implements MediaItemFormatInfo {
@@ -1608,7 +1608,7 @@ index 2c89758..8427688 100644
              return null;
          }
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
-index d97984c..192db61 100644
+index 1959910..1350564 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
 @@ -15,6 +15,9 @@ import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService
@@ -1739,6 +1739,39 @@ index d97984c..192db61 100644
 -}
 \ No newline at end of file
 +}
+\ No newline at end of file
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsApi.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsApi.kt
+index 38c687b..8f324f8 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsApi.kt
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsApi.kt
+@@ -8,5 +8,5 @@ import retrofit2.http.Path
+ @WithRegExp
+ internal interface UtilsApi {
+     @GET("https://www.youtube.com/{oldChannelId}")
+-    fun canonicalChannelId(@Path("oldChannelId") altChannelId: String): Call<ChannelId>?
++    fun canonicalChannelId(@Path(value = "oldChannelId", encoded = true) altChannelId: String): Call<ChannelId>?
+ }
+\ No newline at end of file
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsService.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsService.kt
+index 4cebb35..0047e76 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsService.kt
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/utils/UtilsService.kt
+@@ -9,8 +9,13 @@ internal object UtilsService {
+     fun canonicalChannelId(channelId: String?): String? {
+         if (channelId == null || !channelId.startsWith("@")) return channelId
+ 
+-        val canonicalChannelId = mUtilsApi.canonicalChannelId(channelId.substring(1))
++        // Phone: "@name" stands for a handle (youtube.com/@name) and for the old /c/name and /user/name links alike:
++        // the handle's page first (it was never asked for: the @ was dropped), then the old ones
++        val name = java.net.URLEncoder.encode(channelId.substring(1), "UTF-8").replace("+", "%20")
++        for (path in listOf("@$name", name, "c/$name")) {
++            RetrofitHelper.get(mUtilsApi.canonicalChannelId(path))?.channelId?.let { return it }
++        }
+ 
+-        return RetrofitHelper.get(canonicalChannelId)?.channelId
++        return null
+     }
+ }
 \ No newline at end of file
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/videoinfo/V2/VideoInfoService.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/videoinfo/V2/VideoInfoService.java
 index 2d3ac9b..61f22b0 100644

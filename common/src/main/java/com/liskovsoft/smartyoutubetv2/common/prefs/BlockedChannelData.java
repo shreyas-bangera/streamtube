@@ -61,7 +61,7 @@ public class BlockedChannelData implements ProfileChangeListener {
                 }
 
                 if (channelId != null && channel.channelId != null) {
-                    return Helpers.equals(channel, channel.channelId);
+                    return Helpers.equals(channelId, channel.channelId);
                 }
             }
 
@@ -131,7 +131,36 @@ public class BlockedChannelData implements ProfileChangeListener {
             return false;
         }
 
-        return mChannels.contains(new Channel(channelId, channelName));
+        if (mChannels.contains(new Channel(channelId, channelName))) {
+            return true;
+        }
+
+        // Phone: by the channel's id too (search results can show the name differently: a handle, other spacing or
+        // case), else by the name cleaned up the same way
+        String name = normalizeName(channelName);
+        for (Channel channel : mChannels) {
+            if (channelId != null && channelId.equals(channel.channelId)) {
+                return true;
+            }
+            if (name != null && name.equals(normalizeName(channel.channelName))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** "@Some Channel " and "some channel" are the same name */
+    private static String normalizeName(String name) {
+        if (name == null) {
+            return null;
+        }
+        String result = name.trim();
+        if (result.startsWith("@")) {
+            result = result.substring(1);
+        }
+        result = result.replaceAll("\\s+", " ").toLowerCase();
+        return result.isEmpty() ? null : result;
     }
 
     /**

@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="150dp" android:height="84dp"
+    android:viewportWidth="150" android:viewportHeight="84">
+    <!-- You › Blocked channels: a slate tile with a "blocked" sign, in the style of the other library tiles -->
+    <path android:pathData="M0,0H150V84H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="0" android:startY="84" android:endX="150" android:endY="0"
+                android:startColor="#2B3245" android:endColor="#56607A" android:type="linear" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#1EFFFFFF" android:pathData="M0,56Q36,28 75,56T150,58V84H0Z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M0,72Q34,52 74,70T150,72V85H0Z" />
+    <!-- a channel's picture -->
+    <path android:fillColor="#C9D2E8" android:pathData="M75,22a20,20 0,1 1,-0.01 0z" />
+    <path android:fillColor="#7C88A6" android:pathData="M75,30a6.5,6.5 0,1 1,-0.01 0zM63,55q0,-10 12,-10t12,10z" />
+    <!-- the "blocked" ring across it -->
+    <path android:fillColor="#FF4E6A" android:fillType="evenOdd"
+        android:pathData="M75,19a23,23 0,1 1,-0.01 0zM75,24a18,18 0,1 0,0.01 0z" />
+    <path android:fillColor="#FF4E6A" android:pathData="M58.7,33.2l3.5,-3.5l29.1,29.1l-3.5,3.5z" />
+</vector>

@@ -55,14 +55,17 @@
         android:background="@drawable/phone_new_dot"
         android:visibility="gone" />
 
-    <!-- The current value ("Dark"), for rows that have one -->
+    <!-- The current value ("Dark"), for rows that have one: never wider than 150dp, so a long value (or a longer
+         translation) can't squeeze the title into a narrow column -->
     <TextView
         android:id="@+id/phone_setting_value"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="4dp"
+        android:ellipsize="end"
         android:maxLines="1"
+        android:maxWidth="150dp"
         android:textColor="@color/phone_text_2"
         android:textSize="14sp"
         android:visibility="gone" />

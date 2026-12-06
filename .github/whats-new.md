@@ -1,3 +1,3 @@
 - Videos keep playing past the first minute — Playback was updated to keep up with YouTube's latest changes, so videos no longer freeze around 0:59.
-- Blocked channels stay hidden in search — A channel you've blocked no longer shows up in search results, even when its name is written a little differently.
+- Blocked channels stay hidden — A channel you've blocked no longer shows up in search results or in Shorts, even when its name is written a little differently.
 - Tidier Settings — Long values on the right of a setting no longer squeeze its name into a narrow column.

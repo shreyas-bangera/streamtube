@@ -70,7 +70,11 @@ final class PhoneChannelInfo {
             try {
                 if (channelId.startsWith("@")) {
                     // A link by handle (youtube.com/@name): the handle's own page, else an old /c/name one
-                    info = parse(readPage("https://www.youtube.com/" + channelId));
+                    try {
+                        info = parse(readPage("https://www.youtube.com/" + channelId));
+                    } catch (Throwable notThere) {
+                        info = null; // (no such handle page: the old link style below)
+                    }
                     if (info == null) {
                         info = parse(readPage("https://www.youtube.com/c/" + channelId.substring(1)));
                     }

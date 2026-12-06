@@ -1579,7 +1579,7 @@ index 69c0a61..9c51dfb 100644
      public Observable<MediaItemFormatInfo> getFormatInfoObserve(MediaItem item) {
          return RxHelper.fromCallable(() -> getFormatInfo(item));
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java
-index 2c89758..8427688 100644
+index d76a5c6..7324369 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItemFormatInfo.java
 @@ -54,6 +54,7 @@ public class YouTubeMediaItemFormatInfo implements MediaItemFormatInfo {
@@ -1608,7 +1608,7 @@ index 2c89758..8427688 100644
              return null;
          }
 diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
-index d97984c..192db61 100644
+index 1959910..1350564 100644
 --- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
 +++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
 @@ -15,6 +15,9 @@ import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService

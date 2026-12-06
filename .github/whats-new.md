@@ -1,4 +1,3 @@
-- Seasonal themes — Home gets a festive header for Christmas and other occasions. Themes are on by default and can be turned off in Settings → Appearance → Seasonal themes.
-- Hide Shorts in search — Search results now respect your Hide Shorts settings. Regular videos still appear.
-- Remember fullscreen brightness — Turn on Settings → Customize → Player → Remember brightness to reuse your last brightness level for streamed and downloaded videos.
-- Customize your app icon and name — Choose StreamTube or YouTube independently under Settings → App icon and App name. Your choices appear on your Android home screen and in the app header. The selected icon also appears in notifications.
+- Videos keep playing past the first minute — Playback was updated to keep up with YouTube's latest changes, so videos no longer freeze around 0:59.
+- Blocked channels stay hidden in search — A channel you've blocked no longer shows up in search results, even when its name is written a little differently.
+- Tidier Settings — Long values on the right of a setting no longer squeeze its name into a narrow column.

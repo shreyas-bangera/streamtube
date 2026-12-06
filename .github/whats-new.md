@@ -1,3 +1,4 @@
-- Videos keep playing past the first minute — Playback was updated to keep up with YouTube's latest changes, so videos no longer freeze around 0:59.
-- Blocked channels stay hidden — A channel you've blocked no longer shows up in search results or in Shorts, even when its name is written a little differently.
-- Tidier Settings — Long values on the right of a setting no longer squeeze its name into a narrow column.
+- No more freezing — Videos now keep playing smoothly past the first minute.
+- Blocked channels stay blocked — Channels you block no longer show up in search, Shorts, your Subscriptions or notifications. To unblock one, go to You → Blocked channels.
+- Channel links open properly — Tapping a channel link like youtube.com/@name now opens that channel.
+- Neater Settings — Settings are easier to read, with nothing squeezed or cut off.

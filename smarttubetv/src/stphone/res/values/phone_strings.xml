@@ -425,4 +425,10 @@
     <string name="phone_app_name_note">Your home screen shows the new name in a moment.</string>
     <string name="phone_seasonal_themes">Seasonal themes</string>
     <string name="phone_seasonal_themes_summary">Show seasonal artwork on Home when a theme is active</string>
+    <string name="phone_blocked_tap">Tap to unblock</string>
+    <string name="phone_unblocked">%s unblocked</string>
+    <plurals name="phone_blocked_count">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
 </resources>

@@ -389,4 +389,10 @@
     <string name="phone_app_name_streamtube">StreamTube</string>
     <string name="phone_app_name_youtube">YouTube</string>
     <string name="phone_app_name_note">Skrin utama akan menunjukkan nama baharu sebentar lagi.</string>
+    <string name="phone_blocked_tap">Ketik untuk nyahsekat</string>
+    <string name="phone_unblocked">%s dinyahsekat</string>
+    <plurals name="phone_blocked_count">
+        <item quantity="one">%d saluran</item>
+        <item quantity="other">%d saluran</item>
+    </plurals>
 </resources>

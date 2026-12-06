@@ -396,4 +396,10 @@
     <string name="phone_app_name_streamtube">StreamTube</string>
     <string name="phone_app_name_youtube">YouTube</string>
     <string name="phone_app_name_note">A tela inicial mostra o novo nome em instantes.</string>
+    <string name="phone_blocked_tap">Toque para desbloquear</string>
+    <string name="phone_unblocked">%s desbloqueado</string>
+    <plurals name="phone_blocked_count">
+        <item quantity="one">%d canal</item>
+        <item quantity="other">%d canais</item>
+    </plurals>
 </resources>

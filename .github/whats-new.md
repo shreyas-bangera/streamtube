@@ -1,5 +1,2 @@
-- Christmas lights and snow — Home now has twinkling Christmas lights and gently falling snow.
 - Tablet support — StreamTube now fills the whole screen on tablets, sideways or upright, with videos side by side.
 - Channel videos show right away — Channels that used to show a "Videos" folder now list their videos directly.
-- Open YouTube links in StreamTube — If the link options are greyed out, Settings now shows the two quick steps to fix it.
-- Sign in works with YouTube links on — The sign-in page now always opens in your browser.

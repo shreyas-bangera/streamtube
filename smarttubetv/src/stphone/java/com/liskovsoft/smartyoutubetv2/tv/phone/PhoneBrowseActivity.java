@@ -249,6 +249,60 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
      * owner by itself): the app's "Open by default" settings, where "Add link" turns on youtube.com, youtu.be...
      */
     private void openLinkSettings() {
+        if (Build.VERSION.SDK_INT >= 31 && isYouTubeAppHoldingLinks()) {
+            // Android won't let two apps own the same links: the YouTube app has to let go of them first
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.phone_open_links)
+                    .setMessage(R.string.phone_open_links_youtube)
+                    .setPositiveButton(R.string.phone_open_links_step1, (d, w) -> openOpenByDefault(YOUTUBE_PACKAGE))
+                    .setNegativeButton(R.string.phone_open_links_step2, (d, w) -> openOwnLinkSettings())
+                    .show();
+            return;
+        }
+        openOwnLinkSettings();
+    }
+
+    private static final String YOUTUBE_PACKAGE = "com.google.android.youtube";
+
+    /**
+     * True when the YouTube app is installed and still opens youtube.com links itself (then StreamTube's are greyed out).
+     */
+    @androidx.annotation.RequiresApi(31)
+    private boolean isYouTubeAppHoldingLinks() {
+        try {
+            getPackageManager().getApplicationInfo(YOUTUBE_PACKAGE, 0);
+        } catch (Exception e) {
+            return false; // not installed
+        }
+        try {
+            android.content.pm.verify.domain.DomainVerificationManager manager =
+                    getSystemService(android.content.pm.verify.domain.DomainVerificationManager.class);
+            android.content.pm.verify.domain.DomainVerificationUserState own =
+                    manager != null ? manager.getDomainVerificationUserState(getPackageName()) : null;
+            if (own != null) {
+                Integer state = own.getHostToStateMap().get("www.youtube.com");
+                if (state != null && state == android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_SELECTED) {
+                    return false; // already ours
+                }
+            }
+        } catch (Exception e) {
+            // Unknown: show the steps anyway
+        }
+        return true;
+    }
+
+    private void openOpenByDefault(String packageName) {
+        try {
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                    android.net.Uri.parse("package:" + packageName)));
+            android.widget.Toast.makeText(this, R.string.phone_open_links_youtube_hint, android.widget.Toast.LENGTH_LONG).show();
+        } catch (android.content.ActivityNotFoundException e) {
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", packageName, null)));
+        }
+    }
+
+    private void openOwnLinkSettings() {
         android.content.Intent intent = Build.VERSION.SDK_INT >= 31
                 ? new android.content.Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
                         android.net.Uri.parse("package:" + getPackageName()))

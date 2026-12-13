@@ -47,6 +47,8 @@
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="text/plain" />
         </intent>
+        <!-- The YouTube app: when it holds youtube.com links, StreamTube's link switches are greyed out -->
+        <package android:name="com.google.android.youtube" />
     </queries>
 
     <!-- Browsing uses the phone UI in portrait. The remaining Leanback screens (player, sign-in) stay landscape. -->

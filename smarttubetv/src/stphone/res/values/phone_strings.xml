@@ -159,6 +159,10 @@
     <string name="phone_incognito_started">Incognito is on: videos you watch aren\'t added to your YouTube history</string>
     <string name="phone_incognito_ended">Incognito is off</string>
     <string name="phone_open_links">Open YouTube links in StreamTube</string>
+    <string name="phone_open_links_youtube">The links are greyed out because the YouTube app is set to open them, and Android lets only one app own them.\n\n1. Open YouTube\'s settings and turn off \"Open supported links\".\n2. Come back, open StreamTube\'s settings, tap \"Add link\" and turn on the YouTube links.</string>
+    <string name="phone_open_links_step1">1. YouTube settings</string>
+    <string name="phone_open_links_step2">2. StreamTube settings</string>
+    <string name="phone_open_links_youtube_hint">Turn off \"Open supported links\", then come back</string>
     <string name="phone_open_links_hint">Tap \"Add link\" and turn on the YouTube links</string>
     <!-- You > Downloads -->
     <string name="phone_downloads">Downloads</string>

@@ -78,7 +78,48 @@ public class PhoneSignInActivity extends PhoneActivity implements SignInView {
 
         copyCode(false);
         mWaiting.setVisibility(View.VISIBLE);
-        Utils.openLinkExt(this, mOpenUrl);
+        openInBrowser(mOpenUrl);
+    }
+
+    /**
+     * The sign-in page is a youtube.com link: when StreamTube is set to open YouTube links, Android would hand it straight
+     * back to StreamTube. Open it in the browser by name instead.
+     */
+    private void openInBrowser(String url) {
+        String browser = findBrowser();
+        if (browser != null) {
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                        .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                        .setPackage(browser));
+                return;
+            } catch (Exception e) {
+                // fall through
+            }
+        }
+        Utils.openLinkExt(this, url);
+    }
+
+    /** The default browser (or any browser), never StreamTube itself */
+    private String findBrowser() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        android.content.Intent web = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://www.example.com/")).addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+        android.content.pm.ResolveInfo preferred = pm.resolveActivity(web, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+        if (preferred != null && preferred.activityInfo != null && isBrowser(preferred.activityInfo.packageName)) {
+            return preferred.activityInfo.packageName;
+        }
+        for (android.content.pm.ResolveInfo info : pm.queryIntentActivities(web, 0)) {
+            if (info.activityInfo != null && isBrowser(info.activityInfo.packageName)) {
+                return info.activityInfo.packageName;
+            }
+        }
+        return null;
+    }
+
+    private boolean isBrowser(String packageName) {
+        // "android" is the app chooser, not a browser
+        return packageName != null && !packageName.equals("android") && !packageName.equals(getPackageName());
     }
 
     private void restartSignIn() {

@@ -49,6 +49,12 @@
         </intent>
         <!-- The YouTube app: when it holds youtube.com links, StreamTube's link switches are greyed out -->
         <package android:name="com.google.android.youtube" />
+        <!-- Browsers: sign-in opens there even when StreamTube owns youtube.com links -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <!-- Browsing uses the phone UI in portrait. The remaining Leanback screens (player, sign-in) stay landscape. -->

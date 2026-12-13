@@ -9,6 +9,8 @@ mkdir -p $OUT
 
 adb install -r -g app.apk
 adb shell settings put global hide_error_dialogs 1
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
+adb shell am force-stop com.google.android.apps.nexuslauncher
 adb shell cmd uimode night yes
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter
@@ -24,10 +26,14 @@ center() {
 }
 tap() { local xy; xy=$(center "$1"); echo "tap '$1' at: $xy"; if [ -n "$xy" ]; then adb shell input tap $xy; return 0; fi; return 1; }
 shot() {
+  noanr > /dev/null 2>&1
   sleep 1
   timeout 30 adb exec-out screencap -p > "$OUT/$1.png"
   echo "==IMG $1=="; convert "$OUT/$1.png" -resize 1280x1280 -quality 84 jpg:- | base64 -w0; echo; echo "==END=="
 }
+# Scroll down until something is on screen, then tap it
+findtap() { for i in 1 2 3 4 5 6 7 8; do tap "$1" && return 0; adb shell input swipe 1280 1300 1280 600 400; sleep 2; done; return 1; }
+noanr() { tap 'text="Wait"' || tap 'text="Close app"' || true; }
 rot() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation $1; }
 adb shell wm size
 adb shell wm density
@@ -73,5 +79,13 @@ sleep 5
 tap 'text="You"' || tap 'content-desc="You"'
 sleep 6
 shot t9_you
+
+# Open YouTube links (#107): the YouTube app holds the links on this emulator
+findtap 'text="Settings"'
+sleep 4
+noanr
+findtap 'text="Open YouTube links in StreamTube"'
+sleep 3
+shot t10_open_links
 
 timeout 20 adb logcat -d | grep -E "AndroidRuntime|FATAL|PhoneChannel" | tail -60

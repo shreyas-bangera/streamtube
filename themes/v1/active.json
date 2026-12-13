@@ -12,5 +12,27 @@
     "headerBackdrop": false,
     "fallingSnow": true,
     "footerArtwork": true
+  },
+  "decor": {
+    "header": "",
+    "lights": {
+      "enabled": true,
+      "colors": [
+        "#FF4D4D",
+        "#FFD54F",
+        "#66BB6A",
+        "#42A5F5",
+        "#FF8A65"
+      ],
+      "spacing": 30,
+      "twinkle": true
+    },
+    "snow": {
+      "enabled": true,
+      "amount": 24,
+      "speed": 1.0,
+      "size": 1.0,
+      "color": "#FFFFFF"
+    }
   }
 }

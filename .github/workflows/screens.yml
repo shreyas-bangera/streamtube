@@ -7,6 +7,13 @@ on:
     branches: [ "ccr-*" ]
     paths: [ ".github/screens.sh", ".github/workflows/screens.yml" ]
   workflow_dispatch:
+    inputs:
+      script:
+        description: "Script to run on the emulator"
+        default: ".github/screens.sh"
+      profile:
+        description: "Emulator device profile"
+        default: "pixel_6"
 
 jobs:
   screens:
@@ -49,12 +56,12 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ inputs.profile || 'pixel_6' }}
           ram-size: 4096M
           cores: 4
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
           disable-animations: false
-          script: bash .github/screens.sh
+          script: bash ${{ inputs.script || '.github/screens.sh' }}
 
       - name: Upload
         if: always()

@@ -478,7 +478,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
                 new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, android.view.Gravity.TOP));
         topBar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             ViewGroup.LayoutParams params = decor.getLayoutParams();
-            int height = v.getHeight() + dp(36); // the snow drifts a little into the feed and melts away
+            int height = v.getHeight(); // the snow melts away at the bottom of the header
             if (params.height != height) {
                 params.height = height;
                 decor.setLayoutParams(params);

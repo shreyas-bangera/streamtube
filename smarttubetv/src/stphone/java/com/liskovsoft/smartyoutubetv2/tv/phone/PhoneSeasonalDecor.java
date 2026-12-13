@@ -83,7 +83,7 @@ public class PhoneSeasonalDecor extends View {
         mDensity = context.getResources().getDisplayMetrics().density;
         mWire.setStyle(Paint.Style.STROKE);
         mWire.setStrokeWidth(1.4f * mDensity);
-        mWire.setColor(0xFF2E3B2C);
+        mWire.setColor(0xFF5E6B57);
         mCap.setColor(0xFF6B6B5E);
         setWillNotDraw(false);
         setClickable(false);
@@ -154,11 +154,12 @@ public class PhoneSeasonalDecor extends View {
         // Lights: the wire sags between hooks; bulbs hang from it at even steps
         mWirePath.reset();
         if (mConfig.lightColors != null && mConfig.lightColors.length > 0) {
-            float top = mTopInset + 1.5f * mDensity;
+            // Along the bottom edge of the status bar: under the clock, over the logo
+            float top = Math.max(1.5f * mDensity, mTopInset - 5 * mDensity);
             float span = Math.max(90 * mDensity, Math.min(150 * mDensity, w / 6f));
             int spans = Math.max(1, Math.round(w / span));
             span = (float) w / spans;
-            float sag = 9 * mDensity;
+            float sag = 4.5f * mDensity;
             mWirePath.moveTo(-2 * mDensity, top);
             for (int i = 0; i < spans; i++) {
                 float x0 = i * span;
@@ -241,8 +242,8 @@ public class PhoneSeasonalDecor extends View {
             float x = mFlakeX[i] + (float) Math.sin(t * 0.9f + mFlakePhase[i]) * mFlakeSway[i];
             float y = mFlakeY[i];
             // Fade out towards the bottom edge, so the snow melts into the feed instead of being cut off
-            float fade = Math.max(0f, Math.min(1f, (h - y) / (h * 0.45f)));
-            float strength = 0.35f + 0.55f * (mFlakeR[i] / (2.6f * mConfig.snowSize * mDensity));
+            float fade = Math.max(0f, Math.min(1f, (h - y) / (h * 0.3f)));
+            float strength = 0.6f + 0.4f * (mFlakeR[i] / (2.6f * mConfig.snowSize * mDensity));
             int alpha = (int) (255 * Math.min(1f, strength) * fade);
             if (alpha <= 0) {
                 continue;
@@ -259,8 +260,8 @@ public class PhoneSeasonalDecor extends View {
         canvas.drawPath(mWirePath, mWire);
         int[] colors = mConfig.lightColors;
         float bw = 3.4f * mDensity;
-        float bh = 6.2f * mDensity;
-        float glowR = 11 * mDensity;
+        float bh = 5.6f * mDensity;
+        float glowR = 10 * mDensity;
         for (int i = 0; i < mBulbX.length; i++) {
             int color = colors[i % colors.length];
             float level = !mConfig.twinkle ? 1f

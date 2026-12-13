@@ -22,6 +22,7 @@ import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
@@ -51,6 +52,7 @@ public class PhoneChannelActivity extends PhoneListActivity implements ChannelVi
     private boolean mDescriptionExpanded;
     private Disposable mMetadataAction;
     private Disposable mSubscribeAction;
+    private final List<Disposable> mInlineActions = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,6 +89,7 @@ public class PhoneChannelActivity extends PhoneListActivity implements ChannelVi
     protected void onDestroy() {
         super.onDestroy();
         RxHelper.disposeActions(mMetadataAction, mSubscribeAction);
+        disposeInline();
         mPresenter.onViewDestroyed();
     }
 
@@ -425,6 +428,9 @@ public class PhoneChannelActivity extends PhoneListActivity implements ChannelVi
             if (videoGroup.getVideos() == null || videoGroup.getVideos().isEmpty()) {
                 return;
             }
+            if (openFoldersInline(videoGroup)) {
+                return;
+            }
             mTabs.add(videoGroup);
             boolean nothingSelected = findTab(mSelectedTabId) == null;
             if (nothingSelected || (!mUserPickedTab && isVideosTab(videoGroup) && !isVideosTab(findTab(mSelectedTabId)))) {
@@ -443,6 +449,69 @@ public class PhoneChannelActivity extends PhoneListActivity implements ChannelVi
         updateHeader();
     }
 
+    /**
+     * Some channels come back as a single row of "folders" (e.g. one "Videos" entry) instead of the videos themselves.
+     * Load each folder's content and show it as its own tab, so the videos appear straight on the channel page.
+     */
+    private boolean openFoldersInline(VideoGroup group) {
+        List<Video> videos = group.getVideos();
+        if (videos.size() > 6) {
+            return false;
+        }
+        for (Video item : videos) {
+            if (item == null || item.videoId != null || !item.hasNestedItems()) {
+                return false;
+            }
+        }
+
+        ChannelUploadsPresenter uploads = ChannelUploadsPresenter.instance(this);
+        for (Video item : videos) {
+            final String title = item.getTitle();
+            io.reactivex.Observable<com.liskovsoft.mediaserviceinterfaces.data.MediaGroup> observable = uploads.obtainUploadsObservable(item);
+            if (observable == null) {
+                continue;
+            }
+            mInlineActions.add(observable.subscribe(
+                    mediaGroup -> {
+                        VideoGroup tab = VideoGroup.from(mediaGroup);
+                        if (!TextUtils.isEmpty(title)) {
+                            tab.setTitle(title);
+                        }
+                        if (tab.getVideos() == null || tab.getVideos().isEmpty()) {
+                            if (findTab(group.getId()) == null) {
+                                addTab(group);
+                            }
+                            return;
+                        }
+                        update(tab);
+                    },
+                    error -> {
+                        // Couldn't open the folder: show it as it came
+                        if (findTab(group.getId()) == null) {
+                            addTab(group);
+                        }
+                    }
+            ));
+        }
+        return true;
+    }
+
+    private void disposeInline() {
+        for (Disposable action : mInlineActions) {
+            RxHelper.disposeActions(action);
+        }
+        mInlineActions.clear();
+    }
+
+    private void addTab(VideoGroup videoGroup) {
+        mTabs.add(videoGroup);
+        if (findTab(mSelectedTabId) == null) {
+            selectTab(videoGroup);
+        } else {
+            renderTabs();
+        }
+    }
+
     @Override
     public void setPosition(int index) {
         // Tabs replace the rows: nothing to scroll to
@@ -455,6 +524,7 @@ public class PhoneChannelActivity extends PhoneListActivity implements ChannelVi
 
     @Override
     public void clear() {
+        disposeInline();
         mTabs.clear();
         mSelectedTabId = Integer.MIN_VALUE;
         mUserPickedTab = false;

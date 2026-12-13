@@ -48,6 +48,8 @@ final class PhoneSeasonalTheme {
     private String mHeaderArtwork;
     private String mHatArtwork;
     private String mFooterArtwork;
+    private PhoneSeasonalDecor mDecor;
+    private PhoneSeasonalDecor.Config mDecorConfig;
 
     PhoneSeasonalTheme(PhoneBrowseActivity activity) {
         mActivity = activity;
@@ -73,6 +75,12 @@ final class PhoneSeasonalTheme {
 
     void setHome(boolean home) {
         mHome = home;
+        apply();
+    }
+
+    void setDecor(PhoneSeasonalDecor decor) {
+        mDecor = decor;
+        mDecorConfig = null;
         apply();
     }
 
@@ -163,6 +171,11 @@ final class PhoneSeasonalTheme {
             mFooterArtwork = footer;
             setArtwork(mFooter, footer);
         }
+        PhoneSeasonalDecor.Config decor = visible ? theme.decor : null;
+        if (mDecor != null && (!Objects.equals(mDecorConfig, decor) || (decor == null) != (mDecor.getVisibility() != View.VISIBLE))) {
+            mDecorConfig = decor;
+            mDecor.setConfig(decor);
+        }
         String header = visible ? theme.header : null;
         if (!Objects.equals(mHeaderArtwork, header)) {
             mHeaderArtwork = header;
@@ -213,6 +226,8 @@ final class PhoneSeasonalTheme {
         final String hat;
         final String header;
         final String footer;
+        /** Lights and snow drawn by the app (builds that know "decor"); null: none */
+        final PhoneSeasonalDecor.Config decor;
 
         Theme(JSONObject json) throws JSONException {
             if (json.getInt("version") != 1) {
@@ -225,8 +240,63 @@ final class PhoneSeasonalTheme {
                 throw new JSONException("Invalid seasonal theme schedule");
             }
             hat = artwork(json, "logo");
-            header = artwork(json, "header");
+            PhoneSeasonalDecor.Config decor = null;
+            String header = artwork(json, "header");
+            JSONObject decorJson = json.optJSONObject("decor");
+            if (decorJson != null) {
+                try {
+                    decor = decor(decorJson);
+                    if (decorJson.has("header")) {
+                        header = artwork(decorJson, "header"); // "" hides the header picture behind the lights
+                    }
+                } catch (JSONException | IllegalArgumentException e) {
+                    decor = null; // a broken decor block leaves the rest of the theme working
+                }
+            }
+            this.decor = decor;
+            this.header = header;
             footer = artwork(json, "footer");
+        }
+
+        private static PhoneSeasonalDecor.Config decor(JSONObject json) throws JSONException {
+            PhoneSeasonalDecor.Config config = new PhoneSeasonalDecor.Config();
+            JSONObject lights = json.optJSONObject("lights");
+            if (lights != null && lights.optBoolean("enabled", true)) {
+                org.json.JSONArray colors = lights.optJSONArray("colors");
+                int count = colors != null ? Math.min(colors.length(), 12) : 0;
+                if (count > 0) {
+                    config.lightColors = new int[count];
+                    for (int i = 0; i < count; i++) {
+                        config.lightColors[i] = color(colors.getString(i));
+                    }
+                } else {
+                    config.lightColors = new int[] {0xFFFF4D4D, 0xFFFFD54F, 0xFF66BB6A, 0xFF42A5F5, 0xFFFF8A65};
+                }
+                config.lightSpacingDp = clamp(lights.optDouble("spacing", 30), 18, 80);
+                config.twinkle = lights.optBoolean("twinkle", true);
+            }
+            JSONObject snow = json.optJSONObject("snow");
+            if (snow != null && snow.optBoolean("enabled", true)) {
+                config.snowAmount = Math.round(clamp(snow.optDouble("amount", 24), 0, 80));
+                config.snowSpeed = clamp(snow.optDouble("speed", 1), 0.2, 3);
+                config.snowSize = clamp(snow.optDouble("size", 1), 0.5, 2.5);
+                config.snowColor = color(snow.optString("color", "#FFFFFF"));
+            }
+            if (config.lightColors == null && config.snowAmount == 0) {
+                return null;
+            }
+            return config;
+        }
+
+        private static int color(String value) throws JSONException {
+            if (value == null || !value.matches("#[0-9a-fA-F]{6}")) {
+                throw new JSONException("Invalid seasonal theme colour");
+            }
+            return 0xFF000000 | Integer.parseInt(value.substring(1), 16);
+        }
+
+        private static float clamp(double value, double min, double max) {
+            return (float) Math.max(min, Math.min(max, Double.isNaN(value) ? min : value));
         }
 
         static Theme parse(String json) throws JSONException {

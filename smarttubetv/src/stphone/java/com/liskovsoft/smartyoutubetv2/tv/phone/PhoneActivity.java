@@ -95,7 +95,7 @@ public abstract class PhoneActivity extends MotherActivity {
             return;
         }
         mAdapter.setColumns(columns);
-        ((GridLayoutManager) mList.getLayoutManager()).setSpanCount(columns * 2);
+        ((GridLayoutManager) mList.getLayoutManager()).setSpanCount(mAdapter.getSpanCount());
         mList.invalidateItemDecorations();
     }
 
@@ -258,7 +258,7 @@ public abstract class PhoneActivity extends MotherActivity {
         mAdapter = new FeedAdapter(listener);
         int columns = columnCount();
         mAdapter.setColumns(columns);
-        GridLayoutManager manager = new GridLayoutManager(this, columns * 2);
+        GridLayoutManager manager = new GridLayoutManager(this, mAdapter.getSpanCount());
         manager.setSpanSizeLookup(mAdapter.getSpanSizeLookup());
         mList.setLayoutManager(manager);
         mList.setAdapter(mAdapter);

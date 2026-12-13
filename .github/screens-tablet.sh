@@ -81,7 +81,7 @@ sleep 6
 shot t9_you
 
 # Open YouTube links (#107): the YouTube app holds the links on this emulator
-findtap 'text="Settings"'
+tap 'resource-id="[^"]*phone_settings_button"'
 sleep 4
 noanr
 findtap 'text="Open YouTube links in StreamTube"'

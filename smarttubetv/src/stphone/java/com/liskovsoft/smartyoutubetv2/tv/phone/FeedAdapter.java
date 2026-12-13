@@ -436,11 +436,32 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return -1;
     }
 
+    private int mColumns = 1;
+
+    /** Video cards per row: 1 on phones, more on tablets (the grid has 2 spans per column: Shorts take 1) */
+    public void setColumns(int columns) {
+        mColumns = Math.max(1, columns);
+    }
+
+    public int getColumns() {
+        return mColumns;
+    }
+
     public GridLayoutManager.SpanSizeLookup getSpanSizeLookup() {
         return new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
-                return getItemViewType(position) == VT_SHORT ? 1 : 2;
+                if (position < 0 || position >= getItemCount()) {
+                    return mColumns * 2;
+                }
+                int type = getItemViewType(position);
+                if (type == VT_SHORT) {
+                    return 1;
+                }
+                if (mColumns > 1 && (type == VT_VIDEO || type == VT_ROW)) {
+                    return 2; // one column
+                }
+                return mColumns * 2; // headers, shelves, settings... full width
             }
         };
     }

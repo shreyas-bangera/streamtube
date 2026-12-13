@@ -49,6 +49,7 @@ public abstract class PhoneActivity extends MotherActivity {
         super.onCreate(savedInstanceState);
         PhoneTheme.apply(this);
         PhoneUi.applyPhoneDensity(this); // before the subclass inflates its layout
+        lockUprightOnPhones();
         getWindow().setWindowAnimations(R.style.PhoneScreenAnimation); // open/close in place instead of sliding pages
         setupSystemBars();
     }
@@ -58,6 +59,44 @@ public abstract class PhoneActivity extends MotherActivity {
         super.onConfigurationChanged(newConfig);
         PhoneTheme.apply(this);
         PhoneUi.applyPhoneDensity(this);
+        applyColumns();
+    }
+
+    /** Tablets: 600dp or more on the short side */
+    static boolean isTablet(android.content.Context context) {
+        return context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+    }
+
+    /**
+     * Phones stay upright. Tablets turn freely and use the whole screen (a portrait lock made Android show the app in a
+     * narrow strip with blurred sides on landscape tablets).
+     */
+    private void lockUprightOnPhones() {
+        if (!isTablet(this) && !isInMultiWindowMode()) {
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
+    }
+
+    /** Video cards side by side on wide screens: about one column per 400dp */
+    protected int columnCount() {
+        int width = getResources().getConfiguration().screenWidthDp;
+        if (width < 600) {
+            return 1;
+        }
+        return Math.max(2, Math.min(4, width / 400));
+    }
+
+    private void applyColumns() {
+        if (mList == null || mAdapter == null || !(mList.getLayoutManager() instanceof GridLayoutManager)) {
+            return;
+        }
+        int columns = columnCount();
+        if (mAdapter.getColumns() == columns) {
+            return;
+        }
+        mAdapter.setColumns(columns);
+        ((GridLayoutManager) mList.getLayoutManager()).setSpanCount(columns * 2);
+        mList.invalidateItemDecorations();
     }
 
     @Override
@@ -217,7 +256,9 @@ public abstract class PhoneActivity extends MotherActivity {
         mEmptyAction = findViewById(R.id.phone_empty_action);
 
         mAdapter = new FeedAdapter(listener);
-        GridLayoutManager manager = new GridLayoutManager(this, 2);
+        int columns = columnCount();
+        mAdapter.setColumns(columns);
+        GridLayoutManager manager = new GridLayoutManager(this, columns * 2);
         manager.setSpanSizeLookup(mAdapter.getSpanSizeLookup());
         mList.setLayoutManager(manager);
         mList.setAdapter(mAdapter);
@@ -240,15 +281,26 @@ public abstract class PhoneActivity extends MotherActivity {
         mList.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(android.graphics.Rect outRect, View view, RecyclerView parent, RecyclerView.State state) {
-                // Shorts tiles: line the 2 column grid up with the screen edges
                 int position = parent.getChildAdapterPosition(view);
-                if (!mAdapter.isShortTile(position) || !(view.getLayoutParams() instanceof GridLayoutManager.LayoutParams)) {
+                if (position == RecyclerView.NO_POSITION || !(view.getLayoutParams() instanceof GridLayoutManager.LayoutParams)) {
                     return;
                 }
-                if (((GridLayoutManager.LayoutParams) view.getLayoutParams()).getSpanIndex() == 0) {
-                    outRect.left = edge;
-                } else {
-                    outRect.right = edge;
+                GridLayoutManager.LayoutParams params = (GridLayoutManager.LayoutParams) view.getLayoutParams();
+                int spans = ((GridLayoutManager) parent.getLayoutManager()).getSpanCount();
+                boolean first = params.getSpanIndex() == 0;
+                boolean last = params.getSpanIndex() + params.getSpanSize() >= spans;
+                if (mAdapter.isShortTile(position)) {
+                    // Shorts tiles: line the grid up with the screen edges
+                    if (first) {
+                        outRect.left = edge;
+                    }
+                    if (last) {
+                        outRect.right = edge;
+                    }
+                } else if (params.getSpanSize() < spans) {
+                    // Video cards side by side (tablets): a gap between the columns and at the edges
+                    outRect.left = first ? edge * 2 : edge;
+                    outRect.right = last ? edge * 2 : edge;
                 }
             }
         });

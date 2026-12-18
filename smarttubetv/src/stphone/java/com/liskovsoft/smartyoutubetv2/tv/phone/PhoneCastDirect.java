@@ -211,6 +211,29 @@ final class PhoneCastDirect {
      * play anywhere), the player's own streams, then a single file with video and sound. Throws if none work.
      */
     static Media prepare(CastProxyServer proxy, String videoId, boolean fileOnly) throws Exception {
+        try {
+            return prepareOnce(proxy, videoId, fileOnly);
+        } catch (NoStreamException e) {
+            // YouTube sometimes answers without usable streams (it plays on the phone a moment later): ask once more
+            Log.d(TAG, "direct cast of " + videoId + ": " + e.getMessage() + " trying again");
+            SystemClock.sleep(1500);
+            try {
+                return prepareOnce(proxy, videoId, fileOnly);
+            } catch (NoStreamException again) {
+                Log.d(TAG, "direct cast of " + videoId + ": " + again.getMessage());
+                throw new IllegalStateException("YouTube gave no stream the TV can play; try again in a moment");
+            }
+        }
+    }
+
+    /** Nothing the TV can play this time (not a live stream): asking again may help */
+    private static final class NoStreamException extends Exception {
+        NoStreamException(String message) {
+            super(message);
+        }
+    }
+
+    private static Media prepareOnce(CastProxyServer proxy, String videoId, boolean fileOnly) throws Exception {
         StringBuilder why = new StringBuilder();
         MediaItemFormatInfo download = null;
         String downloadAgent = null;
@@ -257,7 +280,7 @@ final class PhoneCastDirect {
             file.title = download != null ? download.getTitle() : player != null ? player.getTitle() : null;
             return file;
         }
-        throw new IllegalStateException(why.length() > 0 ? why.toString() : "no stream the TV can play");
+        throw new NoStreamException(why.length() > 0 ? why.toString() : "no stream the TV can play");
     }
 
     private static Media dash(CastProxyServer proxy, MediaItemFormatInfo info, String userAgent, String what, StringBuilder why) {

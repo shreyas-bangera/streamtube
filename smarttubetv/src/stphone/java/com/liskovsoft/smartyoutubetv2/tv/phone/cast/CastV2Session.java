@@ -110,6 +110,8 @@ public class CastV2Session {
     @Nullable
     private volatile String mTransportId;  // media destination (assigned by RECEIVER_STATUS)
     private volatile int mMediaSessionId = -1;
+    /** A LOAD was sent: from then on the status poll runs (with the media session's id once known) */
+    private volatile boolean mLoadSent;
     private volatile boolean mConnectedNotified;
 
     public CastV2Session(String host, int port, String appId, Listener listener) {
@@ -195,6 +197,10 @@ public class CastV2Session {
             load.put("media", media);
             load.put("autoplay", true);
             load.put("currentTime", startPositionMs / 1000d);
+            // The new video gets its own media session: until its first status, the old id would be refused
+            // (INVALID_MEDIA_SESSION_ID); status polls ask without one meanwhile
+            mMediaSessionId = -1;
+            mLoadSent = true;
             mChannel.send(CastV2Channel.SENDER_ID, transportId, NS_MEDIA, load.toString());
         } catch (JSONException e) {
             Log.e(TAG, "LOAD build failed: " + e);
@@ -276,13 +282,15 @@ public class CastV2Session {
     /** Media-namespace GET_STATUS - the position poll (see class javadoc). */
     private void pollMediaStatus() {
         String transportId = mTransportId;
-        if (transportId == null || mMediaSessionId < 0 || !mChannel.isOpen()) {
+        if (transportId == null || !mLoadSent || !mChannel.isOpen()) {
             return;
         }
         try {
             JSONObject json = new JSONObject();
             json.put("type", "GET_STATUS");
-            json.put("mediaSessionId", mMediaSessionId);
+            if (mMediaSessionId >= 0) {
+                json.put("mediaSessionId", mMediaSessionId);
+            } // (none known yet: the receiver answers with whatever it is playing, and its id)
             json.put("requestId", mRequestId.getAndIncrement());
             mChannel.send(CastV2Channel.SENDER_ID, transportId, NS_MEDIA, json.toString());
         } catch (JSONException e) {
@@ -398,8 +406,11 @@ public class CastV2Session {
                 dispatch(() -> mListener.onMediaStatus(status.playerState, status.positionMs, status.durationMs));
                 break;
             }
-            case "LOAD_FAILED":
             case "LOAD_CANCELLED":
+                // A newer LOAD (the next video, picked quickly) replaced this one: that one carries on
+                Log.d(TAG, "LOAD replaced by a newer one");
+                break;
+            case "LOAD_FAILED":
                 // Not a channel death, but the integrator must know playback never started. The
                 // IDLE status keeps position/overlay consumers unstuck; onLoadFailed carries the
                 // actual failure signal (the session manager's auto-fallback hangs off it).
@@ -409,6 +420,9 @@ public class CastV2Session {
                 break;
             case "INVALID_REQUEST":
                 Log.e(TAG, "INVALID_REQUEST from receiver: " + payload.optString("reason"));
+                if ("INVALID_MEDIA_SESSION_ID".equals(payload.optString("reason"))) {
+                    mMediaSessionId = -1; // the next status poll learns the current one
+                }
                 break;
             default:
                 break;

@@ -175,6 +175,8 @@ final class PhoneCast {
         sApp = app;
         stop();
         if (tv.castHost != null) {
+            // The TV is on the Wi-Fi: talk to it there, whatever VPN is on
+            com.liskovsoft.smartyoutubetv2.tv.phone.cast.CastV2Channel.setLocalSockets(wifiSockets(app));
             PhoneCastDirect.start(tv.castHost, tv.castPort, videoId, positionMs, PhoneCast::directEnded, (ok, error) -> {
                 if (ok) {
                     sTv = tv;

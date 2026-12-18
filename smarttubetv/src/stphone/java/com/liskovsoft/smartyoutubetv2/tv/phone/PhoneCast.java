@@ -156,12 +156,12 @@ final class PhoneCast {
                 if (ok) {
                     sTv = tv;
                     sDirect = true;
-                    Log.d(TAG, "casting " + videoId + " to " + tv.name + " with no ads");
+                    Log.d(TAG, "casting " + videoId + " with no ads");
                     remember(app, tv);
                     done.done(true, null);
                 } else {
                     // StreamTube's own casting only: no YouTube or SmartTube app needed (or used) on the TV
-                    Log.d(TAG, "cast to " + tv.name + " failed: " + error);
+                    Log.d(TAG, "cast failed: " + error);
                     done.done(false, error);
                 }
             });
@@ -173,10 +173,10 @@ final class PhoneCast {
                 if (ok) {
                     sTv = tv;
                     sDlna = true;
-                    Log.d(TAG, "casting " + videoId + " to " + tv.name + "'s media player");
+                    Log.d(TAG, "casting " + videoId + " to the TV's media player");
                     done.done(true, null);
                 } else {
-                    Log.d(TAG, "cast to " + tv.name + " failed: " + error);
+                    Log.d(TAG, "cast failed: " + error);
                     done.done(false, error);
                 }
             });
@@ -226,7 +226,7 @@ final class PhoneCast {
                 remember(app, tv);
                 MAIN.post(() -> done.done(true, null));
             } catch (Exception e) {
-                Log.d(TAG, "cast to " + tv.name + ": " + e);
+                Log.d(TAG, "cast: " + e);
                 sTv = null;
                 String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 MAIN.post(() -> done.done(false, reason));
@@ -361,7 +361,7 @@ final class PhoneCast {
         sPlaying = true;
         sPositionMs = positionMs;
         sPositionAt = System.currentTimeMillis();
-        Log.d(TAG, "casting " + videoId + " at " + positionMs / 1000 + " s to " + (sTv != null ? sTv.name : "?"));
+        Log.d(TAG, "casting " + videoId + " at " + positionMs / 1000 + " s");
     }
 
     // endregion
@@ -652,7 +652,7 @@ final class PhoneCast {
                             Tv tv = new Tv(fn != null ? new String(fn, StandardCharsets.UTF_8) : info.getServiceName());
                             tv.castHost = info.getHost().getHostAddress();
                             tv.castPort = info.getPort() > 0 ? info.getPort() : 8009;
-                            Log.d(TAG, "cast device " + tv.name + " at " + tv.castHost + ":" + tv.castPort);
+                            Log.d(TAG, "cast device found (" + (tv.castHost != null && tv.castHost.contains(":") ? "IPv6" : "IPv4") + ")");
                             add(tvs, tv);
                             report.run();
                             done.countDown();

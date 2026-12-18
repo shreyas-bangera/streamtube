@@ -74,6 +74,13 @@ public class PhoneCustomizeActivity extends PhoneActivity {
                     R.drawable.ic_phone_tab_home, this::pickTabStyle).summary(getString(R.string.phone_tabs_summary)));
         }
 
+        header(R.string.phone_customize_feeds);
+        java.util.List<String> words = com.liskovsoft.smartyoutubetv2.common.prefs.BlockedWordsData.getWords(this);
+        row(PhoneSetting.value(getString(R.string.phone_hide_words), words.isEmpty() ? getString(R.string.phone_hide_words_none)
+                : android.text.TextUtils.join(", ", words.subList(0, Math.min(3, words.size()))) + (words.size() > 3 ? "…" : ""),
+                R.drawable.ic_phone_unsubscribe, this::editHiddenWords)
+                .summary(getString(R.string.phone_hide_words_summary)));
+
         header(R.string.phone_customize_player);
         row(PhoneSetting.dropDown(getString(R.string.phone_feed_playback), getString(PhoneTweaks.feedPlaybackNameRes(PhoneTweaks.feedPlayback(this))),
                 R.drawable.ic_phone_play, this::pickFeedPlayback).summary(getString(R.string.phone_feed_playback_summary)));
@@ -109,6 +116,32 @@ public class PhoneCustomizeActivity extends PhoneActivity {
             row(PhoneSetting.dropDown(getString(R.string.phone_tweak_glow), getString(PhoneTweaks.glowNameRes(PhoneTweaks.ambientGlow(this))),
                     R.drawable.ic_phone_brightness, this::pickGlow).summary(getString(R.string.phone_tweak_glow_summary)));
         }
+    }
+
+    /** Customize › Hide videos with these words: one box, words or phrases separated by commas */
+    private void editHiddenWords() {
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setMinLines(2);
+        input.setHint(R.string.phone_hide_words_hint);
+        input.setText(android.text.TextUtils.join(", ",
+                com.liskovsoft.smartyoutubetv2.common.prefs.BlockedWordsData.getWords(this)));
+        input.setSelection(input.getText().length());
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(dp(22), dp(8), dp(22), 0);
+        box.addView(input);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.phone_hide_words)
+                .setMessage(R.string.phone_hide_words_message)
+                .setView(box)
+                .setPositiveButton(R.string.phone_hide_words_save, (dialog, which) -> {
+                    com.liskovsoft.smartyoutubetv2.common.prefs.BlockedWordsData.setWords(this, input.getText().toString());
+                    android.widget.Toast.makeText(this, R.string.phone_hide_words_saved, android.widget.Toast.LENGTH_SHORT).show();
+                    build();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void pickFeedPlayback(View anchor) {

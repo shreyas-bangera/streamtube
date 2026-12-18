@@ -373,7 +373,9 @@ final class PhoneShortsQueue {
             com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData data =
                     com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData.instance(
                             com.liskovsoft.sharedutils.prefs.GlobalPreferences.context());
-            return !data.isEmpty() && data.containsChannel(video.channelId, video.getAuthor());
+            return (!data.isEmpty() && data.containsChannel(video.channelId, video.getAuthor()))
+                    || com.liskovsoft.smartyoutubetv2.common.prefs.BlockedWordsData.matches(
+                            com.liskovsoft.sharedutils.prefs.GlobalPreferences.context(), video.getTitle(), video.getAuthor());
         } catch (Throwable e) {
             return false;
         }

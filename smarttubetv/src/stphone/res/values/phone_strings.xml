@@ -289,6 +289,7 @@
     <string name="phone_cast_playing_there">Playing on this TV</string>
     <string name="phone_cast_stop">Stop casting</string>
     <string name="phone_cast_playing_on">Playing on %1$s</string>
+    <string name="phone_cast_quality">Quality on the TV: %1$s</string>
     <string name="phone_cast_connecting">Connecting to %1$s…</string>
     <string name="phone_cast_failed_title">Couldn\'t cast</string>
     <string name="phone_cast_video_failed">This video can\'t be cast (%1$s)</string>

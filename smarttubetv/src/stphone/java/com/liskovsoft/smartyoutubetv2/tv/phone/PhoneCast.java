@@ -142,6 +142,29 @@ final class PhoneCast {
         return sPositionMs + (sPlaying ? System.currentTimeMillis() - sPositionAt : 0);
     }
 
+    /** Seeking from the phone: the TV's own media player (Google Cast or a smart TV's), not the TV's YouTube app */
+    static boolean canSeek() {
+        return sDirect || sDlna;
+    }
+
+    /** The video's length on the TV; 0 while unknown */
+    static long durationMs() {
+        return sDirect ? PhoneCastDirect.durationMs() : sDlna ? PhoneCastDlna.durationMs() : 0;
+    }
+
+    static void seekTo(long positionMs) {
+        if (sDirect) {
+            PhoneCastDirect.seekTo(positionMs);
+        } else if (sDlna) {
+            PhoneCastDlna.seekTo(positionMs);
+        }
+    }
+
+    /** The picture quality the TV gets (e.g. "360p"), when known */
+    static String quality() {
+        return sDirect ? PhoneCastDirect.quality() : null;
+    }
+
     /**
      * Starts casting this video, from this moment, to this TV. A Google Cast TV gets it with no ads (its own media
      * player, fed by the phone); if that can't play this video (live, or no stream the TV can play), or for any

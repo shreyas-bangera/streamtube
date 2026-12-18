@@ -57,6 +57,29 @@ final class PhoneCastDirect {
         return sDurationMs > 0 ? Math.min(position, sDurationMs) : position;
     }
 
+    /** The video's length as the TV reports it; 0 while unknown */
+    static long durationMs() {
+        return sDurationMs;
+    }
+
+    /** Jumps to this moment on the TV (it keeps playing, or stays paused) */
+    static void seekTo(long positionMs) {
+        CastV2Session session = sSession;
+        if (session == null) {
+            return;
+        }
+        long target = Math.max(0, sDurationMs > 0 ? Math.min(positionMs, sDurationMs - 1000) : positionMs);
+        sPositionMs = target;
+        sPositionAt = SystemClock.elapsedRealtime();
+        session.seekTo(target);
+    }
+
+    /** What the TV plays, for the cast panel: e.g. "1080p" or "360p"; null while unknown */
+    static String quality() {
+        Media media = sMedia;
+        return media != null && media.height > 0 ? media.height + "p" : null;
+    }
+
     static String videoId() {
         return sVideoId;
     }
@@ -191,6 +214,7 @@ final class PhoneCastDirect {
         String userAgent;
         String what;
         String title;
+        int height; // the best picture the TV gets
 
         /** The URL the TV opens */
         String url(CastProxyServer proxy, String videoId) {
@@ -302,7 +326,8 @@ final class PhoneCastDirect {
             Media media = new Media();
             media.manifest = result.getMpdBytes();
             media.userAgent = userAgent;
-            media.what = what + " (DASH)";
+            media.height = result.getMaxVideoHeight();
+            media.what = what + " (DASH, up to " + media.height + "p)";
             return media;
         } catch (Throwable e) {
             why.append(what).append(": ").append(e.getMessage()).append("; ");
@@ -331,6 +356,7 @@ final class PhoneCastDirect {
         Media media = new Media();
         media.fileUrl = best.getUrl();
         media.userAgent = userAgent;
+        media.height = best.getHeight();
         media.what = "one file " + best.getHeight() + "p";
         return media;
     }
@@ -357,6 +383,7 @@ final class PhoneCastDirect {
         session.load(media.url(proxy, videoId), media.mimeType(), null,
                 "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg", Math.max(0, positionMs));
         sPlayerState = "BUFFERING";
+        sDurationMs = 0; // the new video's comes with its first status
         sPositionMs = Math.max(0, positionMs);
         sPositionAt = SystemClock.elapsedRealtime();
         Log.d(TAG, "direct cast: playing " + videoId + " from " + positionMs / 1000 + " s");

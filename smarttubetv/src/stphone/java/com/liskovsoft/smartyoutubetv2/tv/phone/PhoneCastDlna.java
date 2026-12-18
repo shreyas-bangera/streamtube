@@ -39,6 +39,7 @@ final class PhoneCastDlna {
     private static boolean sPlaying;
     private static long sPositionMs;
     private static long sPositionAt;
+    private static long sDurationMs;
     private static int sGeneration;
     private static Runnable sOnEnded;
     private static int sStoppedPolls;
@@ -59,7 +60,32 @@ final class PhoneCastDlna {
     }
 
     static long positionMs() {
-        return sPositionMs + (sPlaying ? SystemClock.elapsedRealtime() - sPositionAt : 0);
+        long position = sPositionMs + (sPlaying ? SystemClock.elapsedRealtime() - sPositionAt : 0);
+        return sDurationMs > 0 ? Math.min(position, sDurationMs) : position;
+    }
+
+    /** The video's length as the TV reports it; 0 while unknown */
+    static long durationMs() {
+        return sDurationMs;
+    }
+
+    /** Jumps to this moment on the TV */
+    static void seekTo(long positionMs) {
+        String control = sControl;
+        OkHttpClient http = sHttp;
+        if (control == null) {
+            return;
+        }
+        long target = Math.max(0, positionMs);
+        sPositionMs = target;
+        sPositionAt = SystemClock.elapsedRealtime();
+        WORKER.execute(() -> {
+            try {
+                action(http, control, "Seek", "<Unit>REL_TIME</Unit><Target>" + time(target) + "</Target>");
+            } catch (Exception e) {
+                Log.d(TAG, "dlna seek: " + e);
+            }
+        });
     }
 
     // region Finding the TV's player
@@ -278,6 +304,7 @@ final class PhoneCastDlna {
 
     private static void started(long positionMs) {
         sPlaying = true;
+        sDurationMs = 0; // this video's comes with the next status
         sPositionMs = Math.max(0, positionMs);
         sPositionAt = SystemClock.elapsedRealtime();
         sStoppedPolls = 0;
@@ -298,8 +325,14 @@ final class PhoneCastDlna {
                     Matcher s = Pattern.compile("<CurrentTransportState>(.*?)</CurrentTransportState>")
                             .matcher(action(http, control, "GetTransportInfo", ""));
                     state = s.find() ? s.group(1) : null;
-                    Matcher p = Pattern.compile("<RelTime>(.*?)</RelTime>").matcher(action(http, control, "GetPositionInfo", ""));
+                    String info = action(http, control, "GetPositionInfo", "");
+                    Matcher p = Pattern.compile("<RelTime>(.*?)</RelTime>").matcher(info);
                     position = p.find() ? parseTime(p.group(1)) : -1;
+                    Matcher d = Pattern.compile("<TrackDuration>(.*?)</TrackDuration>").matcher(info);
+                    long duration = d.find() ? parseTime(d.group(1)) : -1;
+                    if (duration > 0) {
+                        sDurationMs = duration;
+                    }
                 } catch (Exception e) {
                     Log.d(TAG, "dlna status: " + e);
                 }

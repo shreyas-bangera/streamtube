@@ -83,7 +83,7 @@ public final class BlockedWordsData {
                 }
                 any.append(Pattern.quote(word));
             }
-            pattern = Pattern.compile("(?<![\\p{L}\\p{N}])(?:" + any + ")(?![\\p{L}\\p{N}])",
+            pattern = Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}])(?:" + any + ")(?![\\p{L}\\p{M}\\p{N}])",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
         }
         sPattern = pattern;

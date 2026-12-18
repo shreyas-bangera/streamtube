@@ -2929,7 +2929,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 mLevelStartY = event.getRawY();
                 // Pulling down from the top to see the time or battery (or up from the bottom to go home) must not
                 // change the volume or brightness
-                int screenHeight = getResources().getDisplayMetrics().heightPixels;
+                int screenHeight = getWindow().getDecorView().getHeight(); // the whole window, also under hidden bars
                 mLevelFromEdge = mLevelStartY < dp(40) || mLevelStartY > screenHeight - dp(40);
                 return false;
             case MotionEvent.ACTION_MOVE: {

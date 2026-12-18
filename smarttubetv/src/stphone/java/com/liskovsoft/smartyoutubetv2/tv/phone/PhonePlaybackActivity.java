@@ -95,6 +95,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     private static final int LEVEL_EXIT = 3;
     private int mLevelMode = LEVEL_NONE;
     private float mLevelStartX;
+    private boolean mLevelFromEdge; // started at the top or bottom edge: the system's swipe (status bar, home), not ours
     private float mLevelStartY;
     private float mLevelStartValue;
     private View mLevelView;
@@ -2926,9 +2927,16 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 mLevelMode = LEVEL_NONE;
                 mLevelStartX = event.getRawX();
                 mLevelStartY = event.getRawY();
+                // Pulling down from the top to see the time or battery (or up from the bottom to go home) must not
+                // change the volume or brightness
+                int screenHeight = getResources().getDisplayMetrics().heightPixels;
+                mLevelFromEdge = mLevelStartY < dp(40) || mLevelStartY > screenHeight - dp(40);
                 return false;
             case MotionEvent.ACTION_MOVE: {
                 if (mLevelMode == LEVEL_NONE) {
+                    if (mLevelFromEdge) {
+                        return false;
+                    }
                     float dx = event.getRawX() - mLevelStartX;
                     float dy = event.getRawY() - mLevelStartY;
                     int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop() * 2;

@@ -346,7 +346,11 @@ final class PhoneCastDirect {
             if (format == null || format.getUrl() == null || !mime.startsWith("video/mp4")) {
                 continue;
             }
-            if (best == null || format.getHeight() > best.getHeight()) {
+            // The original voice before a dubbed one (auto-dubbed videos come with a file per language), then the
+            // highest picture
+            int score = MpdRewriter.audioScore(format.getUrl() + " " + format.getLanguage());
+            int bestScore = best == null ? Integer.MIN_VALUE : MpdRewriter.audioScore(best.getUrl() + " " + best.getLanguage());
+            if (best == null || score > bestScore || score == bestScore && format.getHeight() > best.getHeight()) {
                 best = format;
             }
         }

@@ -1,2 +1,4 @@
-- Tablet support — StreamTube now fills the whole screen on tablets, sideways or upright, with videos side by side.
-- Channel videos show right away — Channels that used to show a "Videos" folder now list their videos directly.
+- Hide videos by words — Customize › Videos › Hide videos with these words hides videos whose title or channel name has one of your words, everywhere.
+- Better casting — Seek bar and 10-second skip buttons while casting, the TV plays the original voice instead of an auto-dubbed one, it shows the quality the TV gets, and casting works with a VPN on.
+- No accidental volume changes — Swiping down from the top edge to check the time no longer changes volume or brightness.
+- Safer debug logs — Shared logs no longer include links, network addresses or TV names.

@@ -407,10 +407,25 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             if (mYouDashboard) {
                 mYou.show(); // another account: its History and Playlists
             }
-            if (mCurrentSection != null && mCurrentSection.getId() == MediaGroup.TYPE_HOME) {
+            // Only a different account reloads Home: the same account confirmed again shortly after the app starts
+            // (its details refreshed) would swap the videos already on screen for a new set (#119)
+            boolean same = accountKey(account).equals(mFeedAccountKey);
+            android.util.Log.d("PhoneNewVideos", "account changed: " + (same ? "same account, feed kept" : "another account"));
+            if (mCurrentSection != null && mCurrentSection.getId() == MediaGroup.TYPE_HOME && !same) {
                 focusSection(mCurrentSection);
             }
         });
+    }
+
+    /** The account the shown feed was loaded for: who it is, not how its details look */
+    private String mFeedAccountKey;
+
+    private static String accountKey(Account account) {
+        if (account == null || account.isEmpty()) {
+            return "";
+        }
+        String email = account.getEmail();
+        return email != null && !email.isEmpty() ? email : String.valueOf(account.getName());
     }
 
     private static boolean isSignedIn() {
@@ -1322,6 +1337,8 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             showError((ErrorFragmentData) load.getData());
         }
 
+        mFeedAccountKey = accountKey(MediaServiceManager.instance().getSelectedAccount());
+        android.util.Log.d("PhoneNewVideos", "section loads: " + load.getId());
         mPresenter.onSectionFocused(load.getId());
     }
 

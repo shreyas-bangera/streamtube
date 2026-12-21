@@ -29,6 +29,8 @@ adb shell am force-stop $PKG
 adb shell am start -n "$PKG/$SPLASH"
 sleep 15
 top p1_dark
+sleep 1
+top p1b_dark
 sleep 2
 top p2_dark
 adb shell cmd uimode night no

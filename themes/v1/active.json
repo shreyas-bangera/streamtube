@@ -1,53 +1,15 @@
 {
   "version": 1,
   "enabled": true,
-  "logo": "christmas-2026-v9/santa-hat.webp",
+  "logo": "christmas-paper-2026/bow-bells.webp",
+  "header": "christmas-paper-2026/christmas-eve.webp",
   "beta": {
-    "snowfall": true
+    "snowfall": false
   },
   "assets": {
     "logoOverlay": true,
-    "headerBackdrop": false,
-    "fallingSnow": true,
-    "footerArtwork": true
-  },
-  "decor": {
-    "header": "christmas-2026-v10/santa-moon.webp",
-    "lights": {
-      "enabled": true,
-      "colors": [
-        "#FF4D4D",
-        "#FFD54F",
-        "#66BB6A",
-        "#42A5F5",
-        "#FF8A65"
-      ],
-      "spacing": 30,
-      "twinkle": true
-    },
-    "snow": {
-      "enabled": true,
-      "amount": 24,
-      "speed": 1.0,
-      "size": 1.0,
-      "color": "#FFFFFF"
-    },
-    "ornaments": {
-      "enabled": true,
-      "colors": [
-        "#C62828",
-        "#E0B13A",
-        "#1E6FD9",
-        "#2E7D32",
-        "#8E3FC0"
-      ]
-    },
-    "holly": true,
-    "stars": {
-      "enabled": true,
-      "amount": 10,
-      "color": "#FFE9A8"
-    }
-  },
-  "header": "christmas-2026-v10/santa-moon.webp"
+    "headerBackdrop": true,
+    "fallingSnow": false,
+    "footerArtwork": false
+  }
 }

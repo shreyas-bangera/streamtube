@@ -312,6 +312,24 @@ final class PhoneSeasonalTheme {
                 config.snowSize = clamp(snow.optDouble("size", 1), 0.5, 2.5);
                 config.snowColor = color(snow.optString("color", "#FFFFFF"));
             }
+            JSONObject ornaments = json.optJSONObject("ornaments");
+            if (ornaments != null && ornaments.optBoolean("enabled", true) && config.lightColors != null) {
+                org.json.JSONArray colors = ornaments.optJSONArray("colors");
+                int count = colors != null ? Math.min(colors.length(), 12) : 0;
+                config.ornamentColors = new int[count > 0 ? count : 4];
+                for (int i = 0; i < count; i++) {
+                    config.ornamentColors[i] = color(colors.getString(i));
+                }
+                if (count == 0) {
+                    config.ornamentColors = new int[] {0xFFC62828, 0xFFE0B13A, 0xFF1E6FD9, 0xFF2E7D32};
+                }
+            }
+            config.holly = json.optBoolean("holly", false) && config.lightColors != null;
+            JSONObject stars = json.optJSONObject("stars");
+            if (stars != null && stars.optBoolean("enabled", true)) {
+                config.starAmount = Math.round(clamp(stars.optDouble("amount", 10), 0, 40));
+                config.starColor = color(stars.optString("color", "#FFE9A8"));
+            }
             JSONObject sleigh = json.optJSONObject("sleigh");
             if (sleigh != null && sleigh.optBoolean("enabled", true)) {
                 config.sleighUrl = artwork(sleigh, "image");
@@ -319,7 +337,7 @@ final class PhoneSeasonalTheme {
                 config.sleighHeightDp = clamp(sleigh.optDouble("size", 38), 20, 72);
                 config.sleighSpeed = clamp(sleigh.optDouble("speed", 1), 0.4, 2.5);
             }
-            if (config.lightColors == null && config.snowAmount == 0 && config.sleighUrl == null) {
+            if (config.lightColors == null && config.snowAmount == 0 && config.sleighUrl == null && config.starAmount == 0) {
                 return null;
             }
             return config;

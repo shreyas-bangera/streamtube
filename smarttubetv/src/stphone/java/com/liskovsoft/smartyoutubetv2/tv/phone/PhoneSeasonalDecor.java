@@ -31,6 +31,10 @@ public class PhoneSeasonalDecor extends View {
         float snowSpeed = 1f;
         float snowSize = 1f;
         int snowColor = Color.WHITE;
+        int[] ornamentColors;  // glass baubles hanging from the light string; null: none
+        boolean holly;         // holly sprigs at the two ends of the string
+        int starAmount;        // twinkling stars in the header, per 400dp of width; 0: none
+        int starColor = 0xFFFFE9A8;
         String sleighUrl;      // null: no sleigh
         float sleighEverySec = 40;
         float sleighHeightDp = 38;
@@ -45,6 +49,8 @@ public class PhoneSeasonalDecor extends View {
             return java.util.Arrays.equals(lightColors, c.lightColors) && lightSpacingDp == c.lightSpacingDp
                     && twinkle == c.twinkle && snowAmount == c.snowAmount && snowSpeed == c.snowSpeed
                     && snowSize == c.snowSize && snowColor == c.snowColor
+                    && java.util.Arrays.equals(ornamentColors, c.ornamentColors) && holly == c.holly
+                    && starAmount == c.starAmount && starColor == c.starColor
                     && java.util.Objects.equals(sleighUrl, c.sleighUrl) && sleighEverySec == c.sleighEverySec
                     && sleighHeightDp == c.sleighHeightDp && sleighSpeed == c.sleighSpeed;
         }
@@ -95,6 +101,20 @@ public class PhoneSeasonalDecor extends View {
     private final boolean[] mSparkGold = new boolean[MAX_SPARKLES];
     private int mSparkNext;
 
+    // Baubles hang from the lowest point of each loop of the string; stars twinkle in the header
+    private final Paint mOrnament = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mDetail = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path mLeaf = new Path();
+    private float[] mOrnX = new float[0];
+    private float[] mOrnY = new float[0];
+    private float[] mOrnPhase = new float[0];
+    private Shader[] mOrnShaders = new Shader[0];
+    private float[] mStarX = new float[0];
+    private float[] mStarY = new float[0];
+    private float[] mStarR = new float[0];
+    private float[] mStarPhase = new float[0];
+    private float mWireTop;
+
     private float mTopInset;
     private long mLastFrame;
     private boolean mRunning;
@@ -134,6 +154,7 @@ public class PhoneSeasonalDecor extends View {
         }
         mConfig = config;
         mGlows = new Shader[0];
+        mOrnShaders = new Shader[0];
         setVisibility(config != null ? VISIBLE : GONE);
         layoutDecor();
         updateRunning();
@@ -199,10 +220,20 @@ public class PhoneSeasonalDecor extends View {
             int spans = Math.max(1, Math.round(w / span));
             span = (float) w / spans;
             float sag = 4.5f * mDensity;
+            mWireTop = top;
             mWirePath.moveTo(-2 * mDensity, top);
+            boolean ornaments = mConfig.ornamentColors != null && mConfig.ornamentColors.length > 0;
+            mOrnX = new float[ornaments ? spans : 0];
+            mOrnY = new float[ornaments ? spans : 0];
+            mOrnPhase = new float[ornaments ? spans : 0];
             for (int i = 0; i < spans; i++) {
                 float x0 = i * span;
                 mWirePath.quadTo(x0 + span / 2f, top + sag * 2, x0 + span, top);
+                if (ornaments) {
+                    mOrnX[i] = x0 + span / 2f; // the lowest point of the loop (a quad's middle sits halfway down)
+                    mOrnY[i] = top + sag;
+                    mOrnPhase[i] = mRandom.nextFloat() * 6.28f;
+                }
             }
             PathMeasure measure = new PathMeasure(mWirePath, false);
             float step = Math.max(18, mConfig.lightSpacingDp) * mDensity;
@@ -223,6 +254,20 @@ public class PhoneSeasonalDecor extends View {
             }
         } else {
             mBulbX = new float[0];
+            mOrnX = new float[0];
+        }
+
+        // Stars: scattered over the header below the status bar, away from the very edges
+        int stars = mConfig.starAmount <= 0 ? 0 : Math.min(60, Math.round(mConfig.starAmount * w / (400 * mDensity)));
+        mStarX = new float[stars];
+        mStarY = new float[stars];
+        mStarR = new float[stars];
+        mStarPhase = new float[stars];
+        for (int i = 0; i < stars; i++) {
+            mStarX[i] = (0.03f + 0.94f * mRandom.nextFloat()) * w;
+            mStarY[i] = mTopInset + (0.18f + 0.7f * mRandom.nextFloat()) * Math.max(1, h - mTopInset);
+            mStarR[i] = (1.1f + mRandom.nextFloat() * 1.6f) * mDensity;
+            mStarPhase[i] = mRandom.nextFloat() * 6.28f;
         }
 
         // Snow: spread over the whole area to begin with
@@ -263,9 +308,12 @@ public class PhoneSeasonalDecor extends View {
         int w = getWidth();
         int h = getHeight();
 
+        drawStars(canvas, t);
         drawSnow(canvas, w, h, dt, t);
         drawSleigh(canvas, w, h, now, dt);
+        drawOrnaments(canvas, t);
         drawLights(canvas, t);
+        drawHolly(canvas, w);
 
         if (mRunning) {
             postInvalidateOnAnimation();
@@ -412,6 +460,129 @@ public class PhoneSeasonalDecor extends View {
             canvas.drawCircle(-bw * 0.15f, 1.6f * mDensity + bh * 0.35f, bw * 0.18f, mBulb);
             canvas.restore();
         }
+    }
+
+    private void drawStars(Canvas canvas, float t) {
+        int base = mConfig.starColor & 0x00FFFFFF;
+        for (int i = 0; i < mStarX.length; i++) {
+            float level = (float) (0.5 + 0.5 * Math.sin(t * (0.8 + (i % 4) * 0.3) + mStarPhase[i]));
+            float r = mStarR[i] * (0.7f + 0.5f * level);
+            mSparkle.setColor(((int) (40 + 170 * level) << 24) | base);
+            float x = mStarX[i];
+            float y = mStarY[i];
+            mStar.reset();
+            mStar.moveTo(x, y - r * 2.2f);
+            mStar.quadTo(x, y, x + r * 2.2f, y);
+            mStar.quadTo(x, y, x, y + r * 2.2f);
+            mStar.quadTo(x, y, x - r * 2.2f, y);
+            mStar.quadTo(x, y, x, y - r * 2.2f);
+            mStar.close();
+            canvas.drawPath(mStar, mSparkle);
+        }
+    }
+
+    /** Glass baubles on short threads, swaying a little: a gold cap, a shine and a soft reflection */
+    private void drawOrnaments(Canvas canvas, float t) {
+        if (mOrnX.length == 0) {
+            return;
+        }
+        int[] colors = mConfig.ornamentColors;
+        if (mOrnShaders.length != colors.length) {
+            mOrnShaders = new Shader[colors.length];
+        }
+        float r = 5.2f * mDensity;
+        for (int i = 0; i < mOrnX.length; i++) {
+            int ci = i % colors.length;
+            int color = colors[ci];
+            float thread = (6 + (i % 3) * 4) * mDensity;
+            float swing = (float) Math.sin(t * 1.1f + mOrnPhase[i]) * 7f;
+            canvas.save();
+            canvas.translate(mOrnX[i], mOrnY[i]);
+            canvas.rotate(swing);
+            mDetail.setStyle(Paint.Style.STROKE);
+            mDetail.setStrokeWidth(0.9f * mDensity);
+            mDetail.setColor(0xCCB8962E);
+            canvas.drawLine(0, 0, 0, thread, mDetail);
+            mDetail.setStyle(Paint.Style.FILL);
+            // cap
+            mDetail.setColor(0xFFE2B33E);
+            mRect.set(-r * 0.38f, thread, r * 0.38f, thread + r * 0.42f);
+            canvas.drawRoundRect(mRect, r * 0.12f, r * 0.12f, mDetail);
+            // ball
+            float cy = thread + r * 0.3f + r;
+            if (mOrnShaders[ci] == null) {
+                mOrnShaders[ci] = new RadialGradient(-r * 0.35f, -r * 0.4f, r * 1.5f,
+                        new int[] {mix(color, Color.WHITE, 0.55f), color, mix(color, Color.BLACK, 0.45f)},
+                        new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
+            }
+            canvas.translate(0, cy);
+            mOrnament.setShader(mOrnShaders[ci]);
+            canvas.drawCircle(0, 0, r, mOrnament);
+            // shine
+            mDetail.setColor(0xB3FFFFFF);
+            mRect.set(-r * 0.62f, -r * 0.62f, -r * 0.18f, -r * 0.12f);
+            canvas.drawOval(mRect, mDetail);
+            mDetail.setColor(0x33FFFFFF);
+            canvas.drawCircle(r * 0.35f, r * 0.4f, r * 0.22f, mDetail);
+            canvas.restore();
+        }
+    }
+
+    /** Holly at both ends of the string: two leaves and three red berries */
+    private void drawHolly(Canvas canvas, int w) {
+        if (!mConfig.holly || mBulbX.length == 0) {
+            return;
+        }
+        drawSprig(canvas, 8 * mDensity, mWireTop + 2 * mDensity, false);
+        drawSprig(canvas, w - 8 * mDensity, mWireTop + 2 * mDensity, true);
+    }
+
+    private void drawSprig(Canvas canvas, float x, float y, boolean mirror) {
+        float d = mDensity;
+        canvas.save();
+        canvas.translate(x, y);
+        if (mirror) {
+            canvas.scale(-1, 1);
+        }
+        leaf(canvas, 0, 0, 14 * d, 25, 0xFF1F7A3A);
+        leaf(canvas, 0, 0, 12 * d, 95, 0xFF2A8F47);
+        leaf(canvas, 0, 0, 10 * d, -30, 0xFF237F40);
+        int[] berries = {0xFFD21F2B, 0xFFE2333E, 0xFFC0141F};
+        float[][] at = {{-1.5f, 2.5f}, {3f, 3.5f}, {0.8f, -1f}};
+        for (int i = 0; i < 3; i++) {
+            mDetail.setStyle(Paint.Style.FILL);
+            mDetail.setColor(berries[i]);
+            canvas.drawCircle(at[i][0] * d, at[i][1] * d, 2.6f * d, mDetail);
+            mDetail.setColor(0xAAFFC2C6);
+            canvas.drawCircle((at[i][0] - 0.7f) * d, (at[i][1] - 0.8f) * d, 0.8f * d, mDetail);
+        }
+        canvas.restore();
+    }
+
+    /** A holly leaf: pointed, with wavy spiky edges and a vein */
+    private void leaf(Canvas canvas, float x, float y, float len, float angle, int color) {
+        float wdt = len * 0.32f;
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(angle);
+        mLeaf.reset();
+        mLeaf.moveTo(0, 0);
+        mLeaf.quadTo(len * 0.18f, -wdt * 1.1f, len * 0.33f, -wdt * 0.7f);
+        mLeaf.quadTo(len * 0.45f, -wdt * 1.25f, len * 0.62f, -wdt * 0.75f);
+        mLeaf.quadTo(len * 0.78f, -wdt * 1.05f, len, 0);
+        mLeaf.quadTo(len * 0.78f, wdt * 1.05f, len * 0.62f, wdt * 0.75f);
+        mLeaf.quadTo(len * 0.45f, wdt * 1.25f, len * 0.33f, wdt * 0.7f);
+        mLeaf.quadTo(len * 0.18f, wdt * 1.1f, 0, 0);
+        mLeaf.close();
+        mDetail.setStyle(Paint.Style.FILL);
+        mDetail.setColor(color);
+        canvas.drawPath(mLeaf, mDetail);
+        mDetail.setStyle(Paint.Style.STROKE);
+        mDetail.setStrokeWidth(0.7f * mDensity);
+        mDetail.setColor(0x660A3A18);
+        canvas.drawLine(len * 0.08f, 0, len * 0.9f, 0, mDetail);
+        mDetail.setStyle(Paint.Style.FILL);
+        canvas.restore();
     }
 
     private Shader[] mGlows = new Shader[0];

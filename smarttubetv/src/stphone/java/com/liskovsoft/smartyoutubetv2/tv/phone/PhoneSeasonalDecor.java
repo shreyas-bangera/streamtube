@@ -355,7 +355,7 @@ public class PhoneSeasonalDecor extends View {
             float sh = mConfig.sleighHeightDp * mDensity;
             float sw = sh * sleigh.getWidth() / Math.max(1, sleigh.getHeight());
             float travel = w + sw * 1.2f;
-            float speed = 95 * mDensity * mConfig.sleighSpeed * Math.max(1f, w / (500 * mDensity) * 0.6f + 0.4f);
+            float speed = 58 * mDensity * mConfig.sleighSpeed * Math.max(1f, w / (500 * mDensity) * 0.6f + 0.4f);
             float p = (now - mFlightStart) / 1000f * speed / travel;
             if (p >= 1f) {
                 mFlightStart = -1;

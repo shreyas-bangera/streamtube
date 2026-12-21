@@ -265,7 +265,8 @@ public class PhoneSeasonalDecor extends View {
         mStarPhase = new float[stars];
         for (int i = 0; i < stars; i++) {
             mStarX[i] = (0.03f + 0.94f * mRandom.nextFloat()) * w;
-            mStarY[i] = mTopInset + (0.18f + 0.7f * mRandom.nextFloat()) * Math.max(1, h - mTopInset);
+            // In the logo row only, not over the section buttons below it
+            mStarY[i] = mTopInset + (0.14f + 0.36f * mRandom.nextFloat()) * Math.max(1, h - mTopInset);
             mStarR[i] = (1.1f + mRandom.nextFloat() * 1.6f) * mDensity;
             mStarPhase[i] = mRandom.nextFloat() * 6.28f;
         }
@@ -490,11 +491,11 @@ public class PhoneSeasonalDecor extends View {
         if (mOrnShaders.length != colors.length) {
             mOrnShaders = new Shader[colors.length];
         }
-        float r = 5.2f * mDensity;
+        float r = 4.4f * mDensity;
         for (int i = 0; i < mOrnX.length; i++) {
             int ci = i % colors.length;
             int color = colors[ci];
-            float thread = (6 + (i % 3) * 4) * mDensity;
+            float thread = (2.5f + (i % 3) * 2.5f) * mDensity; // short: they stay above the logo and the buttons
             float swing = (float) Math.sin(t * 1.1f + mOrnPhase[i]) * 7f;
             canvas.save();
             canvas.translate(mOrnX[i], mOrnY[i]);

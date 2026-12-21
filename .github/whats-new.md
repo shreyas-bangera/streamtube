@@ -2,3 +2,5 @@
 - Better casting — Seek bar and 10-second skip buttons while casting, the TV plays the original voice instead of an auto-dubbed one, it shows the quality the TV gets, and casting works with a VPN on.
 - No accidental volume changes — Swiping down from the top edge to check the time no longer changes volume or brightness.
 - Safer debug logs — Shared logs no longer include links, network addresses or TV names.
+- Downloads in the original language — Downloaded videos and audio now use the video's original voice instead of an auto-dubbed one.
+- Home stays put — Videos on Home no longer get swapped for a new set a moment after the app opens.

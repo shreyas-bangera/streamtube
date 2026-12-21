@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="330" viewBox="0 0 1240 330">
+<defs>
+<linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D6E6F5"/></linearGradient>
+<linearGradient id="snowFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF2FB"/><stop offset="1" stop-color="#C5D9EE"/></linearGradient>
+<linearGradient id="pine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F8A4A"/><stop offset="1" stop-color="#145A2C"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset="0.5" stop-color="#F2C14E"/><stop offset="1" stop-color="#B07A12"/></linearGradient>
+<radialGradient id="starGlow"><stop offset="0" stop-color="#FFE9A0" stop-opacity="0.8"/><stop offset="1" stop-color="#FFE9A0" stop-opacity="0"/></radialGradient>
+<radialGradient id="ball" cx="0.38" cy="0.35" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#EEF4FA"/><stop offset="1" stop-color="#C8D8EA"/></radialGradient>
+<filter id="sh" filterUnits="userSpaceOnUse" x="-50" y="-50" width="1340" height="430"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3C5F86" flood-opacity="0.35"/></filter>
+<g id="gift"><rect x="-22" y="-22" width="44" height="44" rx="3"/><rect x="-5" y="-22" width="10" height="44" fill="url(#gold)"/><rect x="-22" y="-5" width="44" height="10" fill="url(#gold)"/><path d="M0,-22 C-14,-38 -26,-28 -10,-21 Z M0,-22 C14,-38 26,-28 10,-21 Z" fill="url(#gold)"/></g>
+</defs>
+<!-- far snow hills -->
+<path d="M0,250 C140,222 300,236 460,226 C640,214 820,236 1000,222 C1100,214 1180,222 1240,218 L1240,330 L0,330 Z" fill="url(#snowFar)"/>
+<g filter="url(#sh)">
+<rect x="62" y="268" width="16" height="22" fill="#5A3A22"/><path d="M22,268 Q70,246 70,205 Q70,246 118,268 Q70,278 22,268 Z" fill="url(#pine)"/><path d="M28,266 Q46,256 70,262 Q94,254 112,266 Q70,274 28,266 Z" fill="#FFFFFF" opacity="0.95"/><path d="M32,235 Q70,213 70,172 Q70,213 108,235 Q70,245 32,235 Z" fill="url(#pine)"/><path d="M38,233 Q51,223 70,229 Q89,221 102,233 Q70,241 38,233 Z" fill="#FFFFFF" opacity="0.95"/><path d="M41,202 Q70,180 70,139 Q70,180 99,202 Q70,212 41,202 Z" fill="url(#pine)"/><path d="M47,200 Q56,190 70,196 Q84,188 93,200 Q70,208 47,200 Z" fill="#FFFFFF" opacity="0.95"/><path d="M51,169 Q70,147 70,106 Q70,147 89,169 Q70,179 51,169 Z" fill="url(#pine)"/><path d="M57,167 Q60,157 70,163 Q80,155 83,167 Q70,175 57,167 Z" fill="#FFFFFF" opacity="0.95"/><circle cx="50" cy="228" r="6" fill="#D21F2B"/><circle cx="48" cy="226" r="1.8" fill="#fff" opacity="0.8"/><circle cx="86" cy="198" r="6" fill="#2A6FD6"/><circle cx="84" cy="196" r="1.8" fill="#fff" opacity="0.8"/><circle cx="62" cy="166" r="6" fill="#F2C14E"/><circle cx="60" cy="164" r="1.8" fill="#fff" opacity="0.8"/><circle cx="92" cy="248" r="6" fill="#8E3FC0"/><circle cx="90" cy="246" r="1.8" fill="#fff" opacity="0.8"/><circle cx="70" cy="103.0" r="26" fill="url(#starGlow)"/><path d="M70,86.0 L75,99.0 L88,99.0 L78,107.0 L82,120.0 L70,112.0 L58,120.0 L62,107.0 L52,99.0 L65,99.0 Z" fill="url(#gold)"/>
+<rect x="152" y="280" width="16" height="22" fill="#5A3A22"/><path d="M123,280 Q160,264 160,234 Q160,264 197,280 Q160,290 123,280 Z" fill="url(#pine)"/><path d="M129,278 Q142,268 160,274 Q178,266 191,278 Q160,286 129,278 Z" fill="#FFFFFF" opacity="0.95"/><path d="M130,256 Q160,240 160,210 Q160,240 190,256 Q160,266 130,256 Z" fill="url(#pine)"/><path d="M136,254 Q145,244 160,250 Q175,242 184,254 Q160,262 136,254 Z" fill="#FFFFFF" opacity="0.95"/><path d="M138,232 Q160,215 160,185 Q160,215 182,232 Q160,242 138,232 Z" fill="url(#pine)"/><path d="M144,230 Q149,220 160,226 Q171,218 176,230 Q160,238 144,230 Z" fill="#FFFFFF" opacity="0.95"/><path d="M145,207 Q160,191 160,161 Q160,191 175,207 Q160,217 145,207 Z" fill="url(#pine)"/><path d="M151,205 Q153,195 160,201 Q167,193 169,205 Q160,213 151,205 Z" fill="#FFFFFF" opacity="0.95"/><circle cx="146" cy="250" r="6" fill="#F2C14E"/><circle cx="144" cy="248" r="1.8" fill="#fff" opacity="0.8"/><circle cx="172" cy="222" r="6" fill="#D21F2B"/><circle cx="170" cy="220" r="1.8" fill="#fff" opacity="0.8"/>
+<rect x="1162" y="276" width="16" height="22" fill="#5A3A22"/><path d="M1128,276 Q1170,257 1170,223 Q1170,257 1212,276 Q1170,286 1128,276 Z" fill="url(#pine)"/><path d="M1134,274 Q1149,264 1170,270 Q1191,262 1206,274 Q1170,282 1134,274 Z" fill="#FFFFFF" opacity="0.95"/><path d="M1136,248 Q1170,230 1170,195 Q1170,230 1204,248 Q1170,258 1136,248 Z" fill="url(#pine)"/><path d="M1142,246 Q1153,236 1170,242 Q1187,234 1198,246 Q1170,254 1142,246 Z" fill="#FFFFFF" opacity="0.95"/><path d="M1145,221 Q1170,202 1170,168 Q1170,202 1195,221 Q1170,231 1145,221 Z" fill="url(#pine)"/><path d="M1151,219 Q1157,209 1170,215 Q1183,207 1189,219 Q1170,227 1151,219 Z" fill="#FFFFFF" opacity="0.95"/><path d="M1153,193 Q1170,174 1170,140 Q1170,174 1187,193 Q1170,203 1153,193 Z" fill="url(#pine)"/><path d="M1159,191 Q1162,181 1170,187 Q1178,179 1181,191 Q1170,199 1159,191 Z" fill="#FFFFFF" opacity="0.95"/><circle cx="1154" cy="240" r="6" fill="#2A6FD6"/><circle cx="1152" cy="238" r="1.8" fill="#fff" opacity="0.8"/><circle cx="1184" cy="212" r="6" fill="#D21F2B"/><circle cx="1182" cy="210" r="1.8" fill="#fff" opacity="0.8"/><circle cx="1164" cy="186" r="6" fill="#2E8B57"/><circle cx="1162" cy="184" r="1.8" fill="#fff" opacity="0.8"/><circle cx="1170" cy="136.92" r="26" fill="url(#starGlow)"/><path d="M1170,119.91999999999999 L1175,132.92 L1188,132.92 L1178,140.92 L1182,153.92 L1170,145.92 L1158,153.92 L1162,140.92 L1152,132.92 L1165,132.92 Z" fill="url(#gold)"/>
+</g>
+<!-- snowman -->
+<g filter="url(#sh)">
+<circle cx="1040" cy="262" r="34" fill="url(#ball)"/>
+<circle cx="1040" cy="214" r="25" fill="url(#ball)"/>
+<circle cx="1040" cy="176" r="19" fill="url(#ball)"/>
+<circle cx="1033" cy="172" r="2.6" fill="#222"/><circle cx="1047" cy="172" r="2.6" fill="#222"/>
+<path d="M1040,178 L1064,182 L1040,184 Z" fill="#F08A24"/>
+<path d="M1032,186 Q1040,190 1048,186" stroke="#333" stroke-width="2" fill="none" stroke-dasharray="1.5 3" stroke-linecap="round"/>
+<circle cx="1040" cy="206" r="2.6" fill="#222"/><circle cx="1040" cy="218" r="2.6" fill="#222"/><circle cx="1040" cy="230" r="2.6" fill="#222"/>
+<!-- scarf -->
+<path d="M1022,192 Q1040,200 1058,192 L1058,200 Q1040,208 1022,200 Z" fill="#D21F2B"/>
+<path d="M1050,198 L1056,226 L1046,226 L1044,200 Z" fill="#D21F2B"/>
+<path d="M1026,194 L1026,202 M1034,196 L1034,204 M1046,196 L1046,204 M1054,194 L1054,202 M1047,210 L1054,210 M1048,218 L1055,218" stroke="#FFFFFF" stroke-width="2.4"/>
+<!-- hat -->
+<rect x="1024" y="154" width="32" height="5" rx="2" fill="#1E1E1E"/>
+<rect x="1029" y="132" width="22" height="24" rx="2" fill="#1E1E1E"/>
+<rect x="1029" y="148" width="22" height="5" fill="#C21C24"/>
+<circle cx="1052" cy="150" r="3" fill="#D21F2B"/><path d="M1052,150 l8,-4 l-2,6 Z M1052,150 l8,3 l-6,3 Z" fill="#2A8F47"/>
+<!-- arms -->
+<path d="M1016,214 L990,196 M998,201 L992,190 M1064,214 L1090,200 M1082,205 L1090,194" stroke="#5A3A22" stroke-width="3.5" stroke-linecap="round"/>
+<!-- presents -->
+<use href="#gift" transform="translate(900,272)" fill="#D21F2B"/>
+<use href="#gift" transform="translate(948,280) scale(0.75)" fill="#2A6FD6"/>
+<use href="#gift" transform="translate(918,236) scale(0.6) rotate(8)" fill="#2E8B57"/>
+<!-- candy cane in the snow -->
+<path d="M268,290 L268,226 C268,208 290,206 292,222" stroke="#FFFFFF" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M268,290 L268,226 C268,208 290,206 292,222" stroke="#D21F2B" stroke-width="9" fill="none" stroke-linecap="butt" stroke-dasharray="7 7"/>
+<!-- lantern post -->
+<rect x="330" y="230" width="5" height="58" fill="#2C2C2C"/>
+<circle cx="333" cy="222" r="26" fill="url(#starGlow)"/>
+<path d="M323,212 L343,212 L341,234 L325,234 Z" fill="#FFE29A" stroke="#2C2C2C" stroke-width="3"/>
+<path d="M321,212 L345,212 L333,202 Z" fill="#2C2C2C"/>
+</g>
+<!-- near snow -->
+<path d="M0,286 C120,262 240,276 360,282 C520,290 700,280 860,284 C1000,288 1120,272 1240,270 L1240,330 L0,330 Z" fill="url(#snow)"/>
+<path d="M0,286 C120,262 240,276 360,282 C520,290 700,280 860,284 C1000,288 1120,272 1240,270" stroke="#FFFFFF" stroke-width="3" fill="none"/>
+<!-- sparkles on the snow -->
+<g fill="#FFFFFF">
+<circle cx="440" cy="300" r="2"/><circle cx="520" cy="310" r="1.5"/><circle cx="600" cy="296" r="2"/><circle cx="700" cy="306" r="1.6"/><circle cx="780" cy="298" r="2"/><circle cx="410" cy="318" r="1.4"/><circle cx="640" cy="320" r="1.5"/>
+</g>
+</svg>

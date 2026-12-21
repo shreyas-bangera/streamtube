@@ -2,9 +2,7 @@
   "version": 1,
   "enabled": true,
   "logo": "christmas-2026-v2/santa-hat.webp",
-  "header": "christmas-2026-v3/garland-snow.webp",
   "beta": {
-    "header": "christmas-2026-v4/snowfall-header.webp",
     "snowfall": true
   },
   "assets": {
@@ -15,6 +13,8 @@
   },
   "decor": {
     "header": "",
+    "headerNight": "christmas-2026-v7/aurora-night.webp",
+    "headerLight": "christmas-2026-v7/frost-day.webp",
     "lights": {
       "enabled": true,
       "colors": [
@@ -57,5 +57,6 @@
       "amount": 10,
       "color": "#FFE9A8"
     }
-  }
+  },
+  "footer": "christmas-2026-v7/snowy-hill.webp"
 }

@@ -87,3 +87,14 @@ Builds from the next beta on can also hang glass baubles from the light string (
 | `stars.enabled` | Twinkling stars on or off | `true` / `false` |
 | `stars.amount` | Stars per 400dp of screen width | 0–40 (default 10) |
 | `stars.color` | Star colour | `#RRGGBB` (default `#FFE9A8`) |
+
+## Header pictures for light and dark (`decor.headerNight`, `decor.headerLight`)
+
+Builds from the next beta on show a header picture that suits the phone's appearance: `headerNight` in dark mode, `headerLight` in light mode. Builds before that use `decor.header` instead (`""` there: no picture), so a dark night sky never shows as a dark band in light mode on them.
+
+```json
+"headerNight": "christmas-2026-v7/aurora-night.webp",
+"headerLight": "christmas-2026-v7/frost-day.webp"
+```
+
+Christmas 2026 (v7): northern lights, stars and a crescent moon at night; a frosty dawn sky with snowflake crystals by day; and a `footer` of a snowy hill with decorated pine trees, a snowman, presents, a candy cane and a lantern. The `.svg` files next to them are the sources. Header pictures are 1440×224 and fade out at the bottom; the footer is 1240×330 with a clear sky.

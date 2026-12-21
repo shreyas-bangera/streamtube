@@ -1,7 +1,7 @@
 {
   "version": 1,
   "enabled": true,
-  "logo": "christmas-2026-v2/santa-hat.webp",
+  "logo": "christmas-2026-v9/santa-hat.webp",
   "beta": {
     "snowfall": true
   },
@@ -12,9 +12,7 @@
     "footerArtwork": true
   },
   "decor": {
-    "header": "christmas-2026-v8/glow-any.webp",
-    "headerNight": "christmas-2026-v8/glow-night.webp",
-    "headerLight": "christmas-2026-v8/glow-day.webp",
+    "header": "christmas-2026-v9/santa-glow.webp",
     "lights": {
       "enabled": true,
       "colors": [
@@ -34,13 +32,6 @@
       "size": 1.0,
       "color": "#FFFFFF"
     },
-    "sleigh": {
-      "enabled": true,
-      "image": "christmas-2026-v6/santa-sleigh.webp",
-      "every": 40,
-      "size": 44,
-      "speed": 1.0
-    },
     "ornaments": {
       "enabled": true,
       "colors": [
@@ -57,5 +48,6 @@
       "amount": 10,
       "color": "#FFE9A8"
     }
-  }
+  },
+  "header": "christmas-2026-v9/santa-glow.webp"
 }

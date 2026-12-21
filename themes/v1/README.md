@@ -98,3 +98,7 @@ Builds from the next beta on show a header picture that suits the phone's appear
 ```
 
 Christmas 2026 (v8): `decor.header` is `glow-any.webp`, the same lights on a clear background, so builds without `headerNight`/`headerLight` (StreamTube 129 and earlier betas) show it in both appearances. A warm Christmas glow of soft gold, red and green lights with gold sparkles, on deep burgundy at night and on warm cream by day. The `.svg` files next to them are the sources. Header pictures are 1440×224 and fade out at the bottom.
+
+## Christmas 2026 (v9): works on the installed app, no new build
+
+`logo` is a new Santa hat and `header` / `decor.header` is the warm Christmas glow with Santa's sleigh, reindeer and a sparkle trail drawn into the picture (`christmas-2026-v9`). Every build shows them, together with the lights and snow. `headerNight`, `headerLight` and `sleigh` are left out on purpose: newer builds would otherwise show a different header, or a second Santa flying.

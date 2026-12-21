@@ -1,8 +1,8 @@
 {
   "version": 1,
   "enabled": true,
-  "logo": "christmas-paper-2026/bow-bells.webp",
-  "header": "christmas-paper-2026/christmas-eve-wide.webp",
+  "logo": "christmas-paper-2026/bow-bells-animated.webp",
+  "header": "christmas-paper-2026/christmas-eve-animated.webp",
   "beta": {
     "snowfall": false
   },

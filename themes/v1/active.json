@@ -33,6 +33,13 @@
       "speed": 1.0,
       "size": 1.0,
       "color": "#FFFFFF"
+    },
+    "sleigh": {
+      "enabled": true,
+      "image": "christmas-2026-v5/santa-sleigh.webp",
+      "every": 40,
+      "size": 38,
+      "speed": 1.0
     }
   }
 }

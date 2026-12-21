@@ -50,3 +50,21 @@ Builds from Beta 221 on draw twinkling Christmas lights along the top of Home an
 | `snow.color` | Flake colour | `#RRGGBB` (default `#FFFFFF`) |
 
 A mistake inside `decor` (a bad colour, say) turns off only the lights and snow; the rest of the theme still shows. The master `enabled` switch, `startsAt` and `endsAt` apply to the lights and snow too. Phones with "Remove animations" on see the lights and snow standing still.
+
+## Santa's sleigh (`decor.sleigh`)
+
+Builds from the next beta on also fly Santa's sleigh and reindeer across the top of Home now and then, with a trail of golden sparkles. The first flight comes a moment after Home opens. The picture comes from this site, so it can be swapped without an app update. Older builds ignore it.
+
+```json
+"sleigh": { "enabled": true, "image": "christmas-2026-v5/santa-sleigh.webp", "every": 40, "size": 38, "speed": 1.0 }
+```
+
+| Field | Meaning | Allowed |
+| --- | --- | --- |
+| `sleigh.enabled` | Sleigh on or off | `true` / `false` |
+| `sleigh.image` | The picture that flies, facing right, on a transparent background | A path like `logo` / `header` (`.webp` or `.png`) |
+| `sleigh.every` | About how many seconds between flights (each time a little sooner or later) | 8–900 (default 40) |
+| `sleigh.size` | Height of the picture, in dp | 20–72 (default 38) |
+| `sleigh.speed` | How fast it flies | 0.4–2.5 (default 1) |
+
+`christmas-2026-v5/santa-sleigh.svg` is the source of the picture. Phones with "Remove animations" on don't show the sleigh.

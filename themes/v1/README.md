@@ -102,3 +102,7 @@ Christmas 2026 (v8): `decor.header` is `glow-any.webp`, the same lights on a cle
 ## Christmas 2026 (v9): works on the installed app, no new build
 
 `logo` is a new Santa hat and `header` / `decor.header` is the warm Christmas glow with Santa's sleigh, reindeer and a sparkle trail drawn into the picture (`christmas-2026-v9`). Every build shows them, together with the lights and snow. `headerNight`, `headerLight` and `sleigh` are left out on purpose: newer builds would otherwise show a different header, or a second Santa flying.
+
+## Christmas 2026 (v10): header made for the part the app shows
+
+The header picture is laid out 64dp tall but shown in the 44dp logo row, so only its top 69% (rows 0–154 of 224) is visible. v10 keeps everything in that part: Santa's sleigh and reindeer in front of a glowing golden moon, a sparkle trail, gold sparkles and three hanging baubles, placed right of the logo and left of the search icon, on a clear background for light and dark mode.

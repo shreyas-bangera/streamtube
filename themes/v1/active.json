@@ -12,7 +12,7 @@
     "footerArtwork": true
   },
   "decor": {
-    "header": "christmas-2026-v9/santa-glow.webp",
+    "header": "christmas-2026-v10/santa-moon.webp",
     "lights": {
       "enabled": true,
       "colors": [
@@ -49,5 +49,5 @@
       "color": "#FFE9A8"
     }
   },
-  "header": "christmas-2026-v9/santa-glow.webp"
+  "header": "christmas-2026-v10/santa-moon.webp"
 }

@@ -36,10 +36,26 @@
     },
     "sleigh": {
       "enabled": true,
-      "image": "christmas-2026-v5/santa-sleigh.webp",
+      "image": "christmas-2026-v6/santa-sleigh.webp",
       "every": 40,
-      "size": 38,
+      "size": 44,
       "speed": 1.0
+    },
+    "ornaments": {
+      "enabled": true,
+      "colors": [
+        "#C62828",
+        "#E0B13A",
+        "#1E6FD9",
+        "#2E7D32",
+        "#8E3FC0"
+      ]
+    },
+    "holly": true,
+    "stars": {
+      "enabled": true,
+      "amount": 10,
+      "color": "#FFE9A8"
     }
   }
 }

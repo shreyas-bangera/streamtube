@@ -56,7 +56,7 @@ A mistake inside `decor` (a bad colour, say) turns off only the lights and snow;
 Builds from the next beta on also fly Santa's sleigh and reindeer across the top of Home now and then, with a trail of golden sparkles. The first flight comes a moment after Home opens. The picture comes from this site, so it can be swapped without an app update. Older builds ignore it.
 
 ```json
-"sleigh": { "enabled": true, "image": "christmas-2026-v5/santa-sleigh.webp", "every": 40, "size": 38, "speed": 1.0 }
+"sleigh": { "enabled": true, "image": "christmas-2026-v6/santa-sleigh.webp", "every": 40, "size": 44, "speed": 1.0 }
 ```
 
 | Field | Meaning | Allowed |
@@ -67,4 +67,23 @@ Builds from the next beta on also fly Santa's sleigh and reindeer across the top
 | `sleigh.size` | Height of the picture, in dp | 20–72 (default 38) |
 | `sleigh.speed` | How fast it flies | 0.4–2.5 (default 1) |
 
-`christmas-2026-v5/santa-sleigh.svg` is the source of the picture. Phones with "Remove animations" on don't show the sleigh.
+`christmas-2026-v6/santa-sleigh.svg` is the source of the picture (v5 is the simpler first version). Phones with "Remove animations" on don't show the sleigh.
+
+## Baubles, holly and stars
+
+Builds from the next beta on can also hang glass baubles from the light string (one at the bottom of each loop, gently swaying), put holly sprigs at both ends of the string, and twinkle small stars in the header. Baubles and holly need the lights on.
+
+```json
+"ornaments": { "enabled": true, "colors": ["#C62828", "#E0B13A", "#1E6FD9", "#2E7D32", "#8E3FC0"] },
+"holly": true,
+"stars": { "enabled": true, "amount": 10, "color": "#FFE9A8" }
+```
+
+| Field | Meaning | Allowed |
+| --- | --- | --- |
+| `ornaments.enabled` | Baubles on or off | `true` / `false` |
+| `ornaments.colors` | Bauble colours, repeated along the string | Up to 12, `#RRGGBB`. Empty: red, gold, blue, green |
+| `holly` | Holly at both ends of the string | `true` / `false` (default `false`) |
+| `stars.enabled` | Twinkling stars on or off | `true` / `false` |
+| `stars.amount` | Stars per 400dp of screen width | 0–40 (default 10) |
+| `stars.color` | Star colour | `#RRGGBB` (default `#FFE9A8`) |

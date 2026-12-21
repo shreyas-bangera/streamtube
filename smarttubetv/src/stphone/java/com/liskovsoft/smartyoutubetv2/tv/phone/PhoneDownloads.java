@@ -285,7 +285,11 @@ final class PhoneDownloads {
                     || !format.getMimeType().startsWith("video/mp4")) {
                 continue;
             }
-            if (best == null || "18".equals(format.getITag()) || (!"18".equals(best.getITag()) && format.getHeight() > best.getHeight())) {
+            // The original voice first (auto-dubbed videos can have a file per language), then the 360p file
+            int score = voiceScore(format);
+            int bestScore = best == null ? Integer.MIN_VALUE : voiceScore(best);
+            if (best == null || score > bestScore || score == bestScore && ("18".equals(format.getITag())
+                    || (!"18".equals(best.getITag()) && format.getHeight() > best.getHeight()))) {
                 best = format;
             }
         }
@@ -336,25 +340,36 @@ final class PhoneDownloads {
             return null;
         }
         MediaFormat best = null;
-        MediaFormat fallback = null;
+        int bestScore = Integer.MIN_VALUE;
         for (MediaFormat format : formatInfo.getAdaptiveFormats()) {
             if (format == null || TextUtils.isEmpty(format.getUrl()) || format.getMimeType() == null
                     || !format.getMimeType().startsWith("audio/mp4") || format.isDrc() || format.isOtf()) {
                 continue;
             }
-            if (fallback == null || bitrate(format) > bitrate(fallback)) {
-                fallback = format;
-            }
-            String track = format.getAudioTrackId();
-            boolean original = track == null || format.getXtags() == null || format.getXtags().contains("original");
-            if (!original) {
-                continue;
-            }
-            if (best == null || "140".equals(format.getITag()) || (!"140".equals(best.getITag()) && bitrate(format) > bitrate(best))) {
+            // The original voice before any dub, then the standard M4A (140), then the higher bitrate
+            int score = voiceScore(format);
+            if (best == null || score > bestScore || score == bestScore && ("140".equals(format.getITag())
+                    || (!"140".equals(best.getITag()) && bitrate(format) > bitrate(best)))) {
                 best = format;
+                bestScore = score;
             }
         }
-        return best != null ? best : fallback;
+        return best;
+    }
+
+    /**
+     * 2: the video's original voice; 1: not said (a video with one voice); 0: audio description; -1: a dub. Read from
+     * everything YouTube gives about the track: its tags (acont=original), its label ("es (original)", "it (dubbed-auto)"),
+     * its id (".4" is the original) and its link. A missing tag alone doesn't make a track the original: download
+     * clients leave the tags out on dubs too.
+     */
+    static int voiceScore(MediaFormat format) {
+        String track = format.getAudioTrackId();
+        if (track != null && track.endsWith(".4")) {
+            return 2;
+        }
+        return com.liskovsoft.smartyoutubetv2.tv.phone.cast.MpdRewriter.audioScore(
+                format.getXtags() + " " + format.getLanguage() + " " + format.getUrl());
     }
 
     // endregion

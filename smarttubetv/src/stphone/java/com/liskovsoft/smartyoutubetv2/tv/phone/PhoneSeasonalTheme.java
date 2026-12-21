@@ -143,7 +143,7 @@ final class PhoneSeasonalTheme {
         if (!mRunning || !isAutomatic() || !theme.enabled || System.currentTimeMillis() >= theme.startsAt) {
             return;
         }
-        for (String url : new String[] {theme.hat, theme.header, theme.footer}) {
+        for (String url : new String[] {theme.hat, theme.header, theme.headerNight, theme.headerLight, theme.footer}) {
             if (url != null) {
                 Glide.with(mActivity).downloadOnly().load(url).preload();
             }
@@ -177,7 +177,10 @@ final class PhoneSeasonalTheme {
             mDecor.setConfig(decor);
             loadSleigh(decor != null ? decor.sleighUrl : null);
         }
-        String header = visible ? theme.header : null;
+        // A picture for each appearance when the theme has them (a night sky would be a dark band in the light one)
+        boolean night = PhoneTheme.isNight(mActivity);
+        String header = !visible ? null : night && theme.headerNight != null ? theme.headerNight
+                : !night && theme.headerLight != null ? theme.headerLight : theme.header;
         if (!Objects.equals(mHeaderArtwork, header)) {
             mHeaderArtwork = header;
             setArtwork(mHeader, header);
@@ -255,6 +258,8 @@ final class PhoneSeasonalTheme {
         final long endsAt;
         final String hat;
         final String header;
+        final String headerNight; // for the dark appearance (decor.headerNight, newer builds); null: header
+        final String headerLight; // for the light appearance (decor.headerLight, newer builds); null: header
         final String footer;
         /** Lights and snow drawn by the app (builds that know "decor"); null: none */
         final PhoneSeasonalDecor.Config decor;
@@ -272,6 +277,8 @@ final class PhoneSeasonalTheme {
             hat = artwork(json, "logo");
             PhoneSeasonalDecor.Config decor = null;
             String header = artwork(json, "header");
+            String headerNight = null;
+            String headerLight = null;
             JSONObject decorJson = json.optJSONObject("decor");
             if (decorJson != null) {
                 try {
@@ -279,12 +286,16 @@ final class PhoneSeasonalTheme {
                     if (decorJson.has("header")) {
                         header = artwork(decorJson, "header"); // "" hides the header picture behind the lights
                     }
+                    headerNight = artwork(decorJson, "headerNight");
+                    headerLight = artwork(decorJson, "headerLight");
                 } catch (JSONException | IllegalArgumentException e) {
                     decor = null; // a broken decor block leaves the rest of the theme working
                 }
             }
             this.decor = decor;
             this.header = header;
+            this.headerNight = headerNight;
+            this.headerLight = headerLight;
             footer = artwork(json, "footer");
         }
 

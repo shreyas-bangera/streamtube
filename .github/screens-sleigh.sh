@@ -39,4 +39,5 @@ adb shell am force-stop $PKG
 adb shell am start -n "$PKG/$SPLASH"
 sleep 4
 for i in 01 02 03 04 05 06 07 08; do top l$i; done
+full l_full
 timeout 20 adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -20

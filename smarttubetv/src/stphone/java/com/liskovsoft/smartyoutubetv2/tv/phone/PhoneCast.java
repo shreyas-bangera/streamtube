@@ -142,6 +142,29 @@ final class PhoneCast {
         return sPositionMs + (sPlaying ? System.currentTimeMillis() - sPositionAt : 0);
     }
 
+    /** Seeking from the phone: the TV's own media player (Google Cast or a smart TV's), not the TV's YouTube app */
+    static boolean canSeek() {
+        return sDirect || sDlna;
+    }
+
+    /** The video's length on the TV; 0 while unknown */
+    static long durationMs() {
+        return sDirect ? PhoneCastDirect.durationMs() : sDlna ? PhoneCastDlna.durationMs() : 0;
+    }
+
+    static void seekTo(long positionMs) {
+        if (sDirect) {
+            PhoneCastDirect.seekTo(positionMs);
+        } else if (sDlna) {
+            PhoneCastDlna.seekTo(positionMs);
+        }
+    }
+
+    /** The picture quality the TV gets (e.g. "360p"), when known */
+    static String quality() {
+        return sDirect ? PhoneCastDirect.quality() : null;
+    }
+
     /**
      * Starts casting this video, from this moment, to this TV. A Google Cast TV gets it with no ads (its own media
      * player, fed by the phone); if that can't play this video (live, or no stream the TV can play), or for any
@@ -152,16 +175,18 @@ final class PhoneCast {
         sApp = app;
         stop();
         if (tv.castHost != null) {
+            // The TV is on the Wi-Fi: talk to it there, whatever VPN is on
+            com.liskovsoft.smartyoutubetv2.tv.phone.cast.CastV2Channel.setLocalSockets(wifiSockets(app));
             PhoneCastDirect.start(tv.castHost, tv.castPort, videoId, positionMs, PhoneCast::directEnded, (ok, error) -> {
                 if (ok) {
                     sTv = tv;
                     sDirect = true;
-                    Log.d(TAG, "casting " + videoId + " to " + tv.name + " with no ads");
+                    Log.d(TAG, "casting " + videoId + " with no ads");
                     remember(app, tv);
                     done.done(true, null);
                 } else {
                     // StreamTube's own casting only: no YouTube or SmartTube app needed (or used) on the TV
-                    Log.d(TAG, "cast to " + tv.name + " failed: " + error);
+                    Log.d(TAG, "cast failed: " + error);
                     done.done(false, error);
                 }
             });
@@ -173,10 +198,10 @@ final class PhoneCast {
                 if (ok) {
                     sTv = tv;
                     sDlna = true;
-                    Log.d(TAG, "casting " + videoId + " to " + tv.name + "'s media player");
+                    Log.d(TAG, "casting " + videoId + " to the TV's media player");
                     done.done(true, null);
                 } else {
-                    Log.d(TAG, "cast to " + tv.name + " failed: " + error);
+                    Log.d(TAG, "cast failed: " + error);
                     done.done(false, error);
                 }
             });
@@ -226,7 +251,7 @@ final class PhoneCast {
                 remember(app, tv);
                 MAIN.post(() -> done.done(true, null));
             } catch (Exception e) {
-                Log.d(TAG, "cast to " + tv.name + ": " + e);
+                Log.d(TAG, "cast: " + e);
                 sTv = null;
                 String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 MAIN.post(() -> done.done(false, reason));
@@ -361,7 +386,7 @@ final class PhoneCast {
         sPlaying = true;
         sPositionMs = positionMs;
         sPositionAt = System.currentTimeMillis();
-        Log.d(TAG, "casting " + videoId + " at " + positionMs / 1000 + " s to " + (sTv != null ? sTv.name : "?"));
+        Log.d(TAG, "casting " + videoId + " at " + positionMs / 1000 + " s");
     }
 
     // endregion
@@ -652,7 +677,7 @@ final class PhoneCast {
                             Tv tv = new Tv(fn != null ? new String(fn, StandardCharsets.UTF_8) : info.getServiceName());
                             tv.castHost = info.getHost().getHostAddress();
                             tv.castPort = info.getPort() > 0 ? info.getPort() : 8009;
-                            Log.d(TAG, "cast device " + tv.name + " at " + tv.castHost + ":" + tv.castPort);
+                            Log.d(TAG, "cast device found (" + (tv.castHost != null && tv.castHost.contains(":") ? "IPv6" : "IPv4") + ")");
                             add(tvs, tv);
                             report.run();
                             done.countDown();

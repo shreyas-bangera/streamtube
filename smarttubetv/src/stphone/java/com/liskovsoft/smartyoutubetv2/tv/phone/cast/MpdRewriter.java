@@ -195,19 +195,19 @@ public final class MpdRewriter {
      * electing a webm "original" here would leave the manifest with no audio at all.
      */
     private static void keepOnlyOriginalAudio(MpdXml.Element period) {
+        // Every set is written with Role=main, so the role can't tell them apart: the set's language label
+        // ("en-US (original)", "hi (dubbed-auto)") and its links' xtags (acont=original) can. Best score wins.
         MpdXml.Element keep = null;
+        int keepScore = Integer.MIN_VALUE;
         for (MpdXml.Element set : period.childElements("AdaptationSet")) {
             String mime = set.attr("mimeType");
             if (mime == null || !mime.startsWith("audio/mp4")) {
                 continue;
             }
-            if (keep == null) {
+            int score = audioScore(set);
+            if (score > keepScore) {
                 keep = set;
-            }
-            MpdXml.Element role = set.firstChild("Role");
-            if (role != null && "main".equals(role.attr("value"))) {
-                keep = set;
-                break;
+                keepScore = score;
             }
         }
         if (keep == null) {
@@ -228,6 +228,34 @@ public final class MpdRewriter {
                 iterator.remove();
             }
         }
+    }
+
+    /** 2: the original audio; 1: unknown (a video with one language); 0: descriptive; -1: dubbed */
+    static int audioScore(MpdXml.Element set) {
+        StringBuilder text = new StringBuilder(String.valueOf(set.attr("lang")));
+        for (MpdXml.Element rep : set.childElements("Representation")) {
+            MpdXml.Element baseUrl = rep.firstChild("BaseURL");
+            if (baseUrl != null) {
+                text.append(' ').append(baseUrl.text());
+                break;
+            }
+        }
+        return audioScore(text.toString());
+    }
+
+    /** Scores a language label or a link (see above) */
+    public static int audioScore(String text) {
+        String t = text == null ? "" : text.toLowerCase(Locale.US).replace("%3d", "=").replace("%3a", ":");
+        if (t.contains("original")) {
+            return 2;
+        }
+        if (t.contains("dubbed") || t.contains("acont=dubbed") || t.contains("secondary")) {
+            return -1;
+        }
+        if (t.contains("descriptive")) {
+            return 0;
+        }
+        return 1;
     }
 
     /** v1 keep policy: avc1 video capped at 1080p, mp4a audio; everything else (and OTF) drops. */

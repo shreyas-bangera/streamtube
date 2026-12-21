@@ -99,6 +99,14 @@ public class CastV2Channel {
     /** Terminal-state latch: set by exactly one of fail()/doClose(); gates all callbacks + sends. */
     private final AtomicBoolean mTerminated = new AtomicBoolean();
 
+    /** Sockets on the Wi-Fi network (set by the app); null: the default route */
+    @Nullable
+    private static volatile javax.net.SocketFactory sLocalSockets;
+
+    public static void setLocalSockets(@Nullable javax.net.SocketFactory sockets) {
+        sLocalSockets = sockets;
+    }
+
     @Nullable
     private volatile SSLSocket mSocket;
     @Nullable
@@ -142,8 +150,17 @@ public class CastV2Channel {
             return;
         }
         try {
-            SSLSocket socket = (SSLSocket) trustAllSocketFactory().createSocket();
-            socket.connect(new InetSocketAddress(mHost, mPort), CONNECT_TIMEOUT_MS);
+            javax.net.SocketFactory local = sLocalSockets;
+            SSLSocket socket;
+            if (local != null) {
+                // Over the Wi-Fi itself: with a VPN on (Tailscale...) the default route may not reach the TV
+                java.net.Socket plain = local.createSocket();
+                plain.connect(new InetSocketAddress(mHost, mPort), CONNECT_TIMEOUT_MS);
+                socket = (SSLSocket) trustAllSocketFactory().createSocket(plain, mHost, mPort, true);
+            } else {
+                socket = (SSLSocket) trustAllSocketFactory().createSocket();
+                socket.connect(new InetSocketAddress(mHost, mPort), CONNECT_TIMEOUT_MS);
+            }
             socket.startHandshake();
             mSocket = socket;
             mIn = new BufferedInputStream(socket.getInputStream());
@@ -159,7 +176,7 @@ public class CastV2Channel {
             mHeartbeat = mWriter.scheduleWithFixedDelay(this::heartbeatTick,
                     HEARTBEAT_INTERVAL_MS, HEARTBEAT_INTERVAL_MS, TimeUnit.MILLISECONDS);
 
-            Log.d(TAG, "Channel open to " + mHost + ":" + mPort);
+            Log.d(TAG, "Channel open to " + mHost + ":" + mPort + (local != null ? " over the Wi-Fi network" : " over the default route"));
             if (!mTerminated.get()) {
                 dispatch(mListener::onOpened);
             }

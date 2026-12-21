@@ -57,6 +57,29 @@ final class PhoneCastDirect {
         return sDurationMs > 0 ? Math.min(position, sDurationMs) : position;
     }
 
+    /** The video's length as the TV reports it; 0 while unknown */
+    static long durationMs() {
+        return sDurationMs;
+    }
+
+    /** Jumps to this moment on the TV (it keeps playing, or stays paused) */
+    static void seekTo(long positionMs) {
+        CastV2Session session = sSession;
+        if (session == null) {
+            return;
+        }
+        long target = Math.max(0, sDurationMs > 0 ? Math.min(positionMs, sDurationMs - 1000) : positionMs);
+        sPositionMs = target;
+        sPositionAt = SystemClock.elapsedRealtime();
+        session.seekTo(target);
+    }
+
+    /** What the TV plays, for the cast panel: e.g. "1080p" or "360p"; null while unknown */
+    static String quality() {
+        Media media = sMedia;
+        return media != null && media.height > 0 ? media.height + "p" : null;
+    }
+
     static String videoId() {
         return sVideoId;
     }
@@ -191,6 +214,7 @@ final class PhoneCastDirect {
         String userAgent;
         String what;
         String title;
+        int height; // the best picture the TV gets
 
         /** The URL the TV opens */
         String url(CastProxyServer proxy, String videoId) {
@@ -211,6 +235,29 @@ final class PhoneCastDirect {
      * play anywhere), the player's own streams, then a single file with video and sound. Throws if none work.
      */
     static Media prepare(CastProxyServer proxy, String videoId, boolean fileOnly) throws Exception {
+        try {
+            return prepareOnce(proxy, videoId, fileOnly);
+        } catch (NoStreamException e) {
+            // YouTube sometimes answers without usable streams (it plays on the phone a moment later): ask once more
+            Log.d(TAG, "direct cast of " + videoId + ": " + e.getMessage() + " trying again");
+            SystemClock.sleep(1500);
+            try {
+                return prepareOnce(proxy, videoId, fileOnly);
+            } catch (NoStreamException again) {
+                Log.d(TAG, "direct cast of " + videoId + ": " + again.getMessage());
+                throw new IllegalStateException("YouTube gave no stream the TV can play; try again in a moment");
+            }
+        }
+    }
+
+    /** Nothing the TV can play this time (not a live stream): asking again may help */
+    private static final class NoStreamException extends Exception {
+        NoStreamException(String message) {
+            super(message);
+        }
+    }
+
+    private static Media prepareOnce(CastProxyServer proxy, String videoId, boolean fileOnly) throws Exception {
         StringBuilder why = new StringBuilder();
         MediaItemFormatInfo download = null;
         String downloadAgent = null;
@@ -257,7 +304,7 @@ final class PhoneCastDirect {
             file.title = download != null ? download.getTitle() : player != null ? player.getTitle() : null;
             return file;
         }
-        throw new IllegalStateException(why.length() > 0 ? why.toString() : "no stream the TV can play");
+        throw new NoStreamException(why.length() > 0 ? why.toString() : "no stream the TV can play");
     }
 
     private static Media dash(CastProxyServer proxy, MediaItemFormatInfo info, String userAgent, String what, StringBuilder why) {
@@ -279,7 +326,8 @@ final class PhoneCastDirect {
             Media media = new Media();
             media.manifest = result.getMpdBytes();
             media.userAgent = userAgent;
-            media.what = what + " (DASH)";
+            media.height = result.getMaxVideoHeight();
+            media.what = what + " (DASH, up to " + media.height + "p)";
             return media;
         } catch (Throwable e) {
             why.append(what).append(": ").append(e.getMessage()).append("; ");
@@ -298,7 +346,11 @@ final class PhoneCastDirect {
             if (format == null || format.getUrl() == null || !mime.startsWith("video/mp4")) {
                 continue;
             }
-            if (best == null || format.getHeight() > best.getHeight()) {
+            // The original voice before a dubbed one (auto-dubbed videos come with a file per language), then the
+            // highest picture
+            int score = MpdRewriter.audioScore(format.getUrl() + " " + format.getLanguage());
+            int bestScore = best == null ? Integer.MIN_VALUE : MpdRewriter.audioScore(best.getUrl() + " " + best.getLanguage());
+            if (best == null || score > bestScore || score == bestScore && format.getHeight() > best.getHeight()) {
                 best = format;
             }
         }
@@ -308,6 +360,7 @@ final class PhoneCastDirect {
         Media media = new Media();
         media.fileUrl = best.getUrl();
         media.userAgent = userAgent;
+        media.height = best.getHeight();
         media.what = "one file " + best.getHeight() + "p";
         return media;
     }
@@ -334,6 +387,7 @@ final class PhoneCastDirect {
         session.load(media.url(proxy, videoId), media.mimeType(), null,
                 "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg", Math.max(0, positionMs));
         sPlayerState = "BUFFERING";
+        sDurationMs = 0; // the new video's comes with its first status
         sPositionMs = Math.max(0, positionMs);
         sPositionAt = SystemClock.elapsedRealtime();
         Log.d(TAG, "direct cast: playing " + videoId + " from " + positionMs / 1000 + " s");

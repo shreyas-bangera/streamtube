@@ -138,7 +138,7 @@ final class PhoneDebugLog {
             }
             StringBuilder saved = new StringBuilder(header);
             for (String line : lines) {
-                saved.append(line).append('\n');
+                saved.append(redact(line)).append('\n');
             }
             return saved.toString();
         }
@@ -173,9 +173,38 @@ final class PhoneDebugLog {
         }
         StringBuilder out = new StringBuilder(header);
         for (String line : lines) {
-            out.append(line).append('\n');
+            out.append(redact(line)).append('\n');
         }
         return out.toString();
+    }
+
+    private static final java.util.regex.Pattern LINK = java.util.regex.Pattern.compile("\\b(?:https?|wss?)://[^\\s\"'<>]+");
+    private static final java.util.regex.Pattern QUERY = java.util.regex.Pattern.compile("\\?[^\\s\"'<>]*=[^\\s\"'<>]*");
+    private static final java.util.regex.Pattern TOKEN = java.util.regex.Pattern.compile("[A-Za-z0-9_\\-+]{32,}={0,2}");
+    private static final java.util.regex.Pattern IPV4 = java.util.regex.Pattern.compile("(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?![\\d.])");
+    private static final java.util.regex.Pattern IPV6 = java.util.regex.Pattern.compile(
+            "(?<![0-9A-Za-z:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%[\\w.]+)?(?![0-9A-Za-z:])");
+
+    /**
+     * The log is meant to be pasted into a public bug report: links (they carry signatures and the phone's public
+     * address), query strings, long tokens (the cast proxy's encoded links) and network addresses are hidden.
+     * Times, video ids, formats and errors stay.
+     */
+    static String redact(String line) {
+        String out = LINK.matcher(line).replaceAll("[link]");
+        out = QUERY.matcher(out).replaceAll("?[hidden]");
+        out = TOKEN.matcher(out).replaceAll("[hidden]");
+        out = IPV4.matcher(out).replaceAll("[ip]");
+        java.util.regex.Matcher m = IPV6.matcher(out);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String hit = m.group();
+            // An address has "::" or at least four colons; a time (14:55:14) has neither
+            boolean address = hit.contains("::") || hit.replaceAll("[^:]", "").length() >= 4;
+            m.appendReplacement(sb, address ? "[ip]" : java.util.regex.Matcher.quoteReplacement(hit));
+        }
+        m.appendTail(sb);
+        return sb.toString();
     }
 
     private static boolean wanted(String line) {

@@ -454,7 +454,7 @@ public class VideoGroup {
     }
 
     public void add(int idx, Video video) {
-        if (video == null || video.isEmpty() || isChannelBlocked(video) || isWatchedSuggestion(video)) {
+        if (video == null || video.isEmpty() || isChannelBlocked(video) || isWordBlocked(video) || isWatchedSuggestion(video)) {
             return;
         }
 
@@ -492,6 +492,19 @@ public class VideoGroup {
         String channelName = video.getAuthor();
 
         return blockedChannelData.containsChannel(channelId, channelName);
+    }
+
+    private boolean isWordBlocked(Video video) {
+        if (video.isChapter) {
+            return false;
+        }
+
+        try {
+            return com.liskovsoft.smartyoutubetv2.common.prefs.BlockedWordsData.matches(
+                    GlobalPreferences.context(), video.getTitle(), video.getAuthor());
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private boolean isWatchedSuggestion(Video video) {

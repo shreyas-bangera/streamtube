@@ -95,6 +95,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     private static final int LEVEL_EXIT = 3;
     private int mLevelMode = LEVEL_NONE;
     private float mLevelStartX;
+    private boolean mLevelFromEdge; // started at the top or bottom edge: the system's swipe (status bar, home), not ours
     private float mLevelStartY;
     private float mLevelStartValue;
     private View mLevelView;
@@ -2605,6 +2606,11 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     private View mCastPanel;
     private ImageView mCastPlay;
     private TextView mCastTitle;
+    private TextView mCastQuality;
+    private View mCastSeekRow;
+    private android.widget.SeekBar mCastSeek;
+    private TextView mCastTime;
+    private boolean mCastSeeking;
 
     /** The cast button: pick a TV (or, while casting, stop) */
     private void openCast() {
@@ -2694,6 +2700,37 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             showCastPanel(true);
         }
         mCastPlay.setImageResource(PhoneCast.isPlaying() ? R.drawable.ic_phone_pause : R.drawable.ic_phone_play);
+        castProgress();
+    }
+
+    /** The cast panel's seek bar and times, and the quality the TV gets */
+    private void castProgress() {
+        if (mCastSeekRow == null) {
+            return;
+        }
+        long duration = PhoneCast.canSeek() ? PhoneCast.durationMs() : 0;
+        mCastSeekRow.setVisibility(duration > 0 ? View.VISIBLE : View.GONE);
+        for (View skip : mCastSkips) {
+            skip.setVisibility(PhoneCast.canSeek() ? View.VISIBLE : View.GONE);
+        }
+        if (duration > 0 && !mCastSeeking) {
+            long position = Math.min(PhoneCast.positionMs(), duration);
+            mCastSeek.setProgress((int) (position * 1000 / duration));
+            mCastTime.setText(formatTime(position) + " / " + formatTime(duration));
+        }
+        String quality = PhoneCast.quality();
+        mCastQuality.setVisibility(quality != null ? View.VISIBLE : View.GONE);
+        if (quality != null) {
+            mCastQuality.setText(getString(R.string.phone_cast_quality, quality));
+        }
+    }
+
+    /** Back or forward this many seconds on the TV */
+    private void castSkip(int seconds) {
+        long duration = PhoneCast.durationMs();
+        long target = Math.max(0, PhoneCast.positionMs() + seconds * 1000L);
+        PhoneCast.seekTo(duration > 0 ? Math.min(target, duration) : target);
+        castProgress();
     }
 
     private void showCastPanel(boolean show) {
@@ -2722,8 +2759,16 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             mCastTitle.setGravity(android.view.Gravity.CENTER);
             mCastTitle.setPadding(Math.round(16 * d), Math.round(10 * d), Math.round(16 * d), Math.round(12 * d));
             column.addView(mCastTitle);
+            mCastQuality = new TextView(this);
+            mCastQuality.setTextColor(0xB3FFFFFF);
+            mCastQuality.setTextSize(12);
+            mCastQuality.setGravity(android.view.Gravity.CENTER);
+            mCastQuality.setPadding(0, 0, 0, Math.round(10 * d));
+            mCastQuality.setVisibility(View.GONE);
+            column.addView(mCastQuality);
             LinearLayout buttons = new LinearLayout(this);
             buttons.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            buttons.addView(castSkipButton(R.drawable.ic_phone_seek_back_10, -10, d));
             mCastPlay = new ImageView(this);
             android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
             circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
@@ -2738,6 +2783,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 castTick();
             });
             buttons.addView(mCastPlay, new LinearLayout.LayoutParams(Math.round(46 * d), Math.round(46 * d)));
+            buttons.addView(castSkipButton(R.drawable.ic_phone_seek_ahead_10, 10, d));
             TextView stop = new TextView(this);
             stop.setText(R.string.phone_cast_stop);
             stop.setTextColor(0xFFFFFFFF);
@@ -2754,6 +2800,50 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             stopParams.setMarginStart(Math.round(14 * d));
             buttons.addView(stop, stopParams);
             column.addView(buttons);
+            // Where the TV is in the video: drag to jump there (the TV's own media player only)
+            LinearLayout seekRow = new LinearLayout(this);
+            seekRow.setOrientation(LinearLayout.VERTICAL);
+            seekRow.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            seekRow.setPadding(Math.round(24 * d), Math.round(14 * d), Math.round(24 * d), 0);
+            mCastSeek = new android.widget.SeekBar(this);
+            mCastSeek.setMax(1000);
+            int accent = getResources().getColor(R.color.phone_accent);
+            mCastSeek.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
+            mCastSeek.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
+            mCastSeek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x55FFFFFF));
+            mCastSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                    long duration = PhoneCast.durationMs();
+                    if (fromUser && duration > 0) {
+                        mCastTime.setText(formatTime(duration * progress / 1000) + " / " + formatTime(duration));
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(android.widget.SeekBar bar) {
+                    mCastSeeking = true;
+                }
+
+                @Override
+                public void onStopTrackingTouch(android.widget.SeekBar bar) {
+                    mCastSeeking = false;
+                    long duration = PhoneCast.durationMs();
+                    if (duration > 0) {
+                        PhoneCast.seekTo(duration * bar.getProgress() / 1000);
+                    }
+                    castProgress();
+                }
+            });
+            seekRow.addView(mCastSeek, new LinearLayout.LayoutParams(Math.round(320 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
+            mCastTime = new TextView(this);
+            mCastTime.setTextColor(0xB3FFFFFF);
+            mCastTime.setTextSize(12);
+            mCastTime.setGravity(android.view.Gravity.CENTER);
+            seekRow.addView(mCastTime);
+            seekRow.setVisibility(View.GONE);
+            mCastSeekRow = seekRow;
+            column.addView(seekRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             panel.addView(column, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT, android.view.Gravity.CENTER));
             mVideoBox.addView(panel, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2761,11 +2851,31 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
             mCastPanel = panel;
         }
         mCastTitle.setText(getString(R.string.phone_cast_playing_on, PhoneCast.tvName()));
+        castProgress();
         mCastPanel.setVisibility(View.VISIBLE);
         mCastPanel.bringToFront();
     }
 
     // endregion
+
+    /** 10 s back or forward on the TV; hidden when the TV's YouTube app plays (no seeking from here) */
+    private View castSkipButton(int icon, int seconds, float d) {
+        ImageView button = new ImageView(this);
+        button.setImageResource(icon);
+        button.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+        int pad = Math.round(10 * d);
+        button.setPadding(pad, pad, pad, pad);
+        button.setContentDescription(getString(seconds < 0 ? R.string.phone_seek_back_10 : R.string.phone_seek_ahead_10));
+        button.setOnClickListener(v -> castSkip(seconds));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(Math.round(46 * d), Math.round(46 * d));
+        params.setMarginStart(seconds > 0 ? Math.round(10 * d) : 0);
+        params.setMarginEnd(seconds < 0 ? Math.round(10 * d) : 0);
+        button.setLayoutParams(params);
+        mCastSkips.add(button);
+        return button;
+    }
+
+    private final java.util.List<View> mCastSkips = new java.util.ArrayList<>();
 
     /** Ambient mode: the video's colours glowing around it (portrait, dark appearance) */
     private PhoneAmbient mAmbient;
@@ -2926,9 +3036,16 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 mLevelMode = LEVEL_NONE;
                 mLevelStartX = event.getRawX();
                 mLevelStartY = event.getRawY();
+                // Pulling down from the top to see the time or battery (or up from the bottom to go home) must not
+                // change the volume or brightness
+                int screenHeight = getWindow().getDecorView().getHeight(); // the whole window, also under hidden bars
+                mLevelFromEdge = mLevelStartY < dp(40) || mLevelStartY > screenHeight - dp(40);
                 return false;
             case MotionEvent.ACTION_MOVE: {
                 if (mLevelMode == LEVEL_NONE) {
+                    if (mLevelFromEdge) {
+                        return false;
+                    }
                     float dx = event.getRawX() - mLevelStartX;
                     float dy = event.getRawY() - mLevelStartY;
                     int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop() * 2;

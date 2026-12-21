@@ -1,7 +1,7 @@
 # StreamTube seasonal themes
 
 
-> **Live now (Christmas 2026, `christmas-paper-2026`):** a paper-cut Christmas Eve scene in the header (Santa's sleigh across the moon, snowy hills, pine forest, a lit cottage and a decorated tree, fading softly into the app bar between the logo and the search icon) and a red bow with gold jingle bells on the logo. No lights, no snow, no footer. Every installed build shows it; no app update needed. The `.svg` files are the sources. All earlier Christmas pictures were removed.
+> **Live now (Christmas 2026, `christmas-paper-2026`):** a paper-cut Christmas landscape across the whole header, end to end: snowy hills, a pine forest, a lit cottage, a snowman, a lamp post and a decorated tree with presents along the bottom, below the logo and the search icon; above them a glowing moon with Santa's sleigh crossing it and gold stars, on a clear sky for light and dark mode. A red bow with gold jingle bells on the logo. No lights, no snow, no footer. Every installed build shows it; no app update needed. The `.svg` files are the sources. All earlier Christmas pictures were removed.
 >
 > The header picture is laid out 64dp tall but shown in the 44dp logo row: keep everything in its top 69% (rows 0–154 of 1440×224).
 

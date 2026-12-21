@@ -97,4 +97,4 @@ Builds from the next beta on show a header picture that suits the phone's appear
 "headerLight": "christmas-2026-v7/frost-day.webp"
 ```
 
-Christmas 2026 (v7): northern lights, stars and a crescent moon at night; a frosty dawn sky with snowflake crystals by day; and a `footer` of a snowy hill with decorated pine trees, a snowman, presents, a candy cane and a lantern. The `.svg` files next to them are the sources. Header pictures are 1440×224 and fade out at the bottom; the footer is 1240×330 with a clear sky.
+Christmas 2026 (v7): northern lights, stars and a crescent moon at night; a frosty dawn sky with snowflake crystals by day. No footer picture. The `.svg` files next to them are the sources (`snowy-hill` is an unused footer design, kept for later). Header pictures are 1440×224 and fade out at the bottom.

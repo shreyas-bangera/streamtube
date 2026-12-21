@@ -13,8 +13,8 @@
   },
   "decor": {
     "header": "",
-    "headerNight": "christmas-2026-v7/aurora-night.webp",
-    "headerLight": "christmas-2026-v7/frost-day.webp",
+    "headerNight": "christmas-2026-v8/glow-night.webp",
+    "headerLight": "christmas-2026-v8/glow-day.webp",
     "lights": {
       "enabled": true,
       "colors": [

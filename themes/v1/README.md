@@ -93,8 +93,8 @@ Builds from the next beta on can also hang glass baubles from the light string (
 Builds from the next beta on show a header picture that suits the phone's appearance: `headerNight` in dark mode, `headerLight` in light mode. Builds before that use `decor.header` instead (`""` there: no picture), so a dark night sky never shows as a dark band in light mode on them.
 
 ```json
-"headerNight": "christmas-2026-v7/aurora-night.webp",
-"headerLight": "christmas-2026-v7/frost-day.webp"
+"headerNight": "christmas-2026-v8/glow-night.webp",
+"headerLight": "christmas-2026-v8/glow-day.webp"
 ```
 
-Christmas 2026 (v7): northern lights, stars and a crescent moon at night; a frosty dawn sky with snowflake crystals by day. No footer picture. The `.svg` files next to them are the sources (`snowy-hill` is an unused footer design, kept for later). Header pictures are 1440×224 and fade out at the bottom.
+Christmas 2026 (v8): a warm Christmas glow of soft gold, red and green lights with gold sparkles, on deep burgundy at night and on warm cream by day. The `.svg` files next to them are the sources. Header pictures are 1440×224 and fade out at the bottom.

@@ -175,12 +175,42 @@ final class PhoneSeasonalTheme {
         if (mDecor != null && (!Objects.equals(mDecorConfig, decor) || (decor == null) != (mDecor.getVisibility() != View.VISIBLE))) {
             mDecorConfig = decor;
             mDecor.setConfig(decor);
+            loadSleigh(decor != null ? decor.sleighUrl : null);
         }
         String header = visible ? theme.header : null;
         if (!Objects.equals(mHeaderArtwork, header)) {
             mHeaderArtwork = header;
             setArtwork(mHeader, header);
         }
+    }
+
+    private com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap> mSleighTarget;
+
+    /** Santa's sleigh picture for the decorations: downloaded (and kept) like the other artwork */
+    private void loadSleigh(String url) {
+        if (mSleighTarget != null) {
+            Glide.with(mActivity).clear(mSleighTarget);
+            mSleighTarget = null;
+        }
+        if (url == null || mDecor == null) {
+            return;
+        }
+        PhoneSeasonalDecor decor = mDecor;
+        mSleighTarget = new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
+            @Override
+            public void onResourceReady(android.graphics.Bitmap bitmap,
+                    com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
+                if (!mDestroyed) {
+                    decor.setSleigh(bitmap);
+                }
+            }
+
+            @Override
+            public void onLoadCleared(android.graphics.drawable.Drawable placeholder) {
+                decor.setSleigh(null);
+            }
+        };
+        Glide.with(mActivity).asBitmap().load(url).diskCacheStrategy(DiskCacheStrategy.DATA).into(mSleighTarget);
     }
 
     private void setArtwork(ImageView view, String url) {
@@ -282,7 +312,14 @@ final class PhoneSeasonalTheme {
                 config.snowSize = clamp(snow.optDouble("size", 1), 0.5, 2.5);
                 config.snowColor = color(snow.optString("color", "#FFFFFF"));
             }
-            if (config.lightColors == null && config.snowAmount == 0) {
+            JSONObject sleigh = json.optJSONObject("sleigh");
+            if (sleigh != null && sleigh.optBoolean("enabled", true)) {
+                config.sleighUrl = artwork(sleigh, "image");
+                config.sleighEverySec = clamp(sleigh.optDouble("every", 40), 8, 900);
+                config.sleighHeightDp = clamp(sleigh.optDouble("size", 38), 20, 72);
+                config.sleighSpeed = clamp(sleigh.optDouble("speed", 1), 0.4, 2.5);
+            }
+            if (config.lightColors == null && config.snowAmount == 0 && config.sleighUrl == null) {
                 return null;
             }
             return config;

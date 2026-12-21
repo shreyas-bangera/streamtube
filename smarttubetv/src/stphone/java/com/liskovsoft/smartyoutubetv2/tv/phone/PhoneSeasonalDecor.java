@@ -16,8 +16,10 @@ import android.view.View;
 import java.util.Random;
 
 /**
- * Seasonal decorations drawn over the Home header: a string of twinkling lights along the top and gently falling snow.
- * Drawn in code, so they stay sharp on any screen (phones and tablets alike). Set up from the theme manifest.
+ * Seasonal decorations drawn over the Home header: a string of twinkling lights along the top, gently falling snow,
+ * and now and then Santa's sleigh with its reindeer flying across, leaving a trail of golden sparkles. Lights, snow
+ * and sparkles are drawn in code, so they stay sharp on any screen; the sleigh is a picture from the theme site.
+ * Set up from the theme manifest.
  */
 public class PhoneSeasonalDecor extends View {
     /** What to draw; null parts are off */
@@ -29,6 +31,10 @@ public class PhoneSeasonalDecor extends View {
         float snowSpeed = 1f;
         float snowSize = 1f;
         int snowColor = Color.WHITE;
+        String sleighUrl;      // null: no sleigh
+        float sleighEverySec = 40;
+        float sleighHeightDp = 38;
+        float sleighSpeed = 1f;
 
         @Override
         public boolean equals(Object o) {
@@ -38,7 +44,9 @@ public class PhoneSeasonalDecor extends View {
             Config c = (Config) o;
             return java.util.Arrays.equals(lightColors, c.lightColors) && lightSpacingDp == c.lightSpacingDp
                     && twinkle == c.twinkle && snowAmount == c.snowAmount && snowSpeed == c.snowSpeed
-                    && snowSize == c.snowSize && snowColor == c.snowColor;
+                    && snowSize == c.snowSize && snowColor == c.snowColor
+                    && java.util.Objects.equals(sleighUrl, c.sleighUrl) && sleighEverySec == c.sleighEverySec
+                    && sleighHeightDp == c.sleighHeightDp && sleighSpeed == c.sleighSpeed;
         }
 
         @Override
@@ -70,6 +78,23 @@ public class PhoneSeasonalDecor extends View {
     private float[] mFlakeSpeed = new float[0];
     private float[] mFlakeSway = new float[0];
     private float[] mFlakePhase = new float[0];
+    // Santa's sleigh: flies across now and then (see drawSleigh)
+    private static final int MAX_SPARKLES = 90;
+    private final Paint mSleighPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint mSparkle = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path mStar = new Path();
+    private android.graphics.Bitmap mSleigh;
+    private long mFlightStart = -1;
+    private long mNextFlight = -1;
+    private float mLastSparkle;
+    private final float[] mSparkX = new float[MAX_SPARKLES];
+    private final float[] mSparkY = new float[MAX_SPARKLES];
+    private final float[] mSparkAge = new float[MAX_SPARKLES];
+    private final float[] mSparkSize = new float[MAX_SPARKLES];
+    private final float[] mSparkDrift = new float[MAX_SPARKLES];
+    private final boolean[] mSparkGold = new boolean[MAX_SPARKLES];
+    private int mSparkNext;
+
     private float mTopInset;
     private long mLastFrame;
     private boolean mRunning;
@@ -91,8 +116,22 @@ public class PhoneSeasonalDecor extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
+    /** The sleigh's picture, once it's downloaded (null: none) */
+    void setSleigh(android.graphics.Bitmap sleigh) {
+        mSleigh = sleigh;
+        mFlightStart = -1;
+        mNextFlight = sleigh != null ? android.os.SystemClock.uptimeMillis() + 2500 : -1; // a first flight soon after Home shows
+        updateRunning();
+        invalidate();
+    }
+
     /** null hides the decorations */
     void setConfig(Config config) {
+        if (config == null || mConfig == null || !java.util.Objects.equals(config.sleighUrl, mConfig.sleighUrl)) {
+            mSleigh = null; // another picture (or none): the theme hands the new one over when it's loaded
+            mFlightStart = -1;
+            mNextFlight = -1;
+        }
         mConfig = config;
         mGlows = new Shader[0];
         setVisibility(config != null ? VISIBLE : GONE);
@@ -225,6 +264,7 @@ public class PhoneSeasonalDecor extends View {
         int h = getHeight();
 
         drawSnow(canvas, w, h, dt, t);
+        drawSleigh(canvas, w, h, now, dt);
         drawLights(canvas, t);
 
         if (mRunning) {
@@ -250,6 +290,92 @@ public class PhoneSeasonalDecor extends View {
             }
             mFlake.setColor((alpha << 24) | base);
             canvas.drawCircle(x, y, mFlakeR[i], mFlake);
+        }
+    }
+
+    /**
+     * Santa's sleigh crosses the header from left to right in a gentle arc, bobbing a little, every so often (the
+     * first time a moment after Home shows). Golden sparkles fall from its runners and fade away.
+     */
+    private void drawSleigh(Canvas canvas, int w, int h, long now, float dt) {
+        android.graphics.Bitmap sleigh = mSleigh;
+        if (sleigh != null && mConfig.sleighUrl != null && mFlightStart < 0 && mNextFlight > 0 && now >= mNextFlight) {
+            mFlightStart = now;
+        }
+        boolean flying = sleigh != null && mFlightStart >= 0;
+        if (flying) {
+            float sh = mConfig.sleighHeightDp * mDensity;
+            float sw = sh * sleigh.getWidth() / Math.max(1, sleigh.getHeight());
+            float travel = w + sw * 1.2f;
+            float speed = 95 * mDensity * mConfig.sleighSpeed * Math.max(1f, w / (500 * mDensity) * 0.6f + 0.4f);
+            float p = (now - mFlightStart) / 1000f * speed / travel;
+            if (p >= 1f) {
+                mFlightStart = -1;
+                // The next one in about the set time (a little sooner or later, so it doesn't feel mechanical)
+                mNextFlight = now + (long) (mConfig.sleighEverySec * 1000 * (0.8f + 0.4f * mRandom.nextFloat()));
+            } else {
+                float x = -sw * 1.1f + p * travel;
+                float band = Math.max(sh, h - mTopInset);
+                float y = mTopInset + band * 0.52f - sh / 2f
+                        - (float) Math.sin(Math.PI * p) * band * 0.22f
+                        + (float) Math.sin(now / 1000f * 4.2f) * 1.6f * mDensity;
+                float angle = (float) (-Math.cos(Math.PI * p) * 5) + (float) Math.sin(now / 1000f * 4.2f + 1) * 1.2f;
+                // Sparkles from the runners, at the back of the sleigh
+                float t = now / 1000f;
+                if (t - mLastSparkle > 0.028f) {
+                    mLastSparkle = t;
+                    spark(x + sw * 0.06f + mRandom.nextFloat() * sw * 0.12f, y + sh * (0.82f + mRandom.nextFloat() * 0.12f));
+                }
+                canvas.save();
+                canvas.rotate(angle, x + sw / 2f, y + sh / 2f);
+                mRect.set(x, y, x + sw, y + sh);
+                canvas.drawBitmap(sleigh, null, mRect, mSleighPaint);
+                canvas.restore();
+            }
+        }
+        drawSparkles(canvas, dt);
+    }
+
+    private void spark(float x, float y) {
+        int i = mSparkNext;
+        mSparkNext = (mSparkNext + 1) % MAX_SPARKLES;
+        mSparkX[i] = x;
+        mSparkY[i] = y;
+        mSparkAge[i] = 0.001f;
+        mSparkSize[i] = (1.2f + mRandom.nextFloat() * 2.4f) * mDensity;
+        mSparkDrift[i] = (6 + mRandom.nextFloat() * 14) * mDensity;
+        mSparkGold[i] = mRandom.nextFloat() < 0.75f;
+    }
+
+    private void drawSparkles(Canvas canvas, float dt) {
+        for (int i = 0; i < MAX_SPARKLES; i++) {
+            if (mSparkAge[i] <= 0) {
+                continue;
+            }
+            mSparkAge[i] += dt;
+            float life = mSparkAge[i] / 1.4f;
+            if (life >= 1f) {
+                mSparkAge[i] = 0;
+                continue;
+            }
+            mSparkY[i] += mSparkDrift[i] * dt;
+            mSparkX[i] -= mSparkDrift[i] * 0.3f * dt;
+            float r = mSparkSize[i] * (1f - life * 0.5f);
+            int alpha = (int) (255 * (1f - life) * (0.7f + 0.3f * (float) Math.sin(mSparkAge[i] * 18 + i)));
+            int color = mSparkGold[i] ? 0xFFFFD86B : 0xFFFFFFFF;
+            mSparkle.setColor((Math.max(0, alpha) << 24) | (color & 0x00FFFFFF));
+            // A four-pointed star with a soft dot in the middle
+            float x = mSparkX[i];
+            float y = mSparkY[i];
+            mStar.reset();
+            mStar.moveTo(x, y - r * 2.2f);
+            mStar.quadTo(x, y, x + r * 2.2f, y);
+            mStar.quadTo(x, y, x, y + r * 2.2f);
+            mStar.quadTo(x, y, x - r * 2.2f, y);
+            mStar.quadTo(x, y, x, y - r * 2.2f);
+            mStar.close();
+            canvas.drawPath(mStar, mSparkle);
+            canvas.drawCircle(x, y, r * 0.55f, mSparkle);
         }
     }
 

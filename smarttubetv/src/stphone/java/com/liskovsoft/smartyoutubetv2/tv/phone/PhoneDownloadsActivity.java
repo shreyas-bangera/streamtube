@@ -532,6 +532,7 @@ public class PhoneDownloadsActivity extends PhoneActivity {
             return;
         }
         mAllItems = items;
+        showActive(); // one that just finished moves to the saved files, never in both
         for (DownloadPage page : mPages) {
             List<Item> filtered = new ArrayList<>();
             for (Item item : items) {

@@ -22,16 +22,20 @@ at() { dump | grep -E "(text|content-desc)=\"$1" | head -1 | sed -E 's/.*bounds=
 tap() { local xy; xy=$(at "$1"); echo "tap '$1': ${xy:-not found}"; [ -n "$xy" ] && adb shell input tap $xy; }
 open() { adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=$1" -n "$PKG/$SPLASH"; }
 
+# Until the log has this line (60 s at most)
+until_log() { for _ in $(seq 60); do adb logcat -d -v time | grep -q "$1" && return 0; sleep 1; done; echo "never logged: $1"; }
 pip() {
   adb shell am force-stop $PKG
   adb logcat -c
   open jNQXAC9IVRw
-  sleep 9
+  until_log "player window armed"
+  sleep 3
   shot $1_1_player
   adb shell input keyevent KEYCODE_HOME
   sleep 3
   shot $1_2_first
-  sleep 16
+  until_log "test: video 2"
+  sleep 7
   shot $1_3_next
   sleep 4
   shot $1_4_next
@@ -54,6 +58,8 @@ shot d2_running
 adb shell cmd statusbar expand-notifications; sleep 2; shot d3_notification; adb shell cmd statusbar collapse; sleep 1
 sleep 8
 shot d4_second
+for _ in $(seq 20); do dump | grep -q 'text="Download failed' && break; done
+shot d4b_failed
 tap 'Cancel download'
 sleep 2
 shot d5_cancelled

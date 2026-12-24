@@ -36,6 +36,26 @@
             android:textSize="24sp" />
     </LinearLayout>
 
+    <!-- Downloads that aren't finished (rows added by the screen) -->
+    <LinearLayout
+        android:id="@+id/phone_download_active"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/phone_download_active_more"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="4dp"
+            android:textColor="@color/phone_text_2"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">

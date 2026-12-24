@@ -131,7 +131,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         @Override
         public void run() {
             if (!mResumed && isPip()) {
-                // The floating window: as before, nothing to update while it isn't the screen in front
+                // The floating window: only the cover over a new video comes off (the next video started in the window
+                // stayed black under it, #121); the rest has nothing to update while it isn't the screen in front
+                liftPoster();
                 mHandler.postDelayed(this, TICK_MS);
                 return;
             }
@@ -3323,6 +3325,25 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         }
         updateLoading();
 
+        liftPoster();
+        boolean settled = !mAwaitingNewVideo && !mPaging && !mPageAnimating;
+        if (mShortsMode && settled && position > 150 && mPlayer.getPlayWhenReady()) {
+            preloadNextShort(); // this one plays: get the next one ready
+        }
+
+        if (mControls.getVisibility() == View.VISIBLE && !mIsSeeking) {
+            mSeek.setProgress(progress);
+            updateTimeText(position, duration);
+        }
+        updatePlayButton();
+    }
+
+    /** Takes the cover off a new video once it plays */
+    private void liftPoster() {
+        if (mPlayer == null) {
+            return;
+        }
+        long position = mPlayer.getPositionMs();
         boolean settled = !mAwaitingNewVideo && !mPaging && !mPageAnimating;
         long now = android.os.SystemClock.uptimeMillis();
         // One fade per poster: this runs many times a second while a Short's picture is up, and starting the fade
@@ -3339,15 +3360,6 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
                 updateLoading();
             }).start();
         }
-        if (mShortsMode && settled && position > 150 && mPlayer.getPlayWhenReady()) {
-            preloadNextShort(); // this one plays: get the next one ready
-        }
-
-        if (mControls.getVisibility() == View.VISIBLE && !mIsSeeking) {
-            mSeek.setProgress(progress);
-            updateTimeText(position, duration);
-        }
-        updatePlayButton();
     }
 
     private long mPosterFadeStart;

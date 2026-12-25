@@ -1,8 +1,8 @@
 {
   "version": 1,
   "enabled": true,
-  "logo": "christmas-paper-2026/bow-bells-animated.webp",
-  "header": "christmas-paper-2026/christmas-eve-animated.webp",
+  "logo": "christmas-train-2026/antlers.webp",
+  "header": "christmas-train-2026/train.webp",
   "beta": {
     "snowfall": false
   },

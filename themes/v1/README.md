@@ -1,7 +1,7 @@
 # StreamTube seasonal themes
 
 
-> **Live now (Christmas 2026, `christmas-paper-2026`):** an animated paper-cut Christmas landscape across the whole header, end to end: Santa's sleigh flies across the sky past a glowing moon with a sparkle trail, stars twinkle, snow falls, the cottage windows flicker and its chimney smokes, the tree lights blink and the lamp post glows, along snowy hills with a pine forest and a snowman. The bow on the logo swings its gold jingle bells. Animated WebP (the app plays them as they are, no app update needed). `christmas-eve-animated.py` makes the header frames; the `.svg` files are the still sources. No lights, no snow, no footer.
+> **Live now (Christmas 2026, `christmas-train-2026`):** a Christmas toy train crosses the header: Santa drives a steam engine pulling presents, a lit tree, a waving snowman and Rudolph, out of one snowy mountain tunnel and into another, between the logo and the search icon. Reindeer antlers with flicking ears and gold bells on the logo. Animated WebP on a clear background (light and dark), no app update needed. No lights, no snow, no footer. To change it: `python3 train.py 92 svg`, `node render_many.js svg png 1440 224`, scale to 1080x168, `python3 enc.py DIR train.webp 95 40 60` (the antlers the same way with `antlers.py 24`, 256x202 scaled to 128x101).
 >
 > The header picture is laid out 64dp tall but shown in the 44dp logo row: keep everything in its top 69% (rows 0–154 of 1440×224).
 

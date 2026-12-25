@@ -33,11 +33,17 @@ sleep 1
 top p1b_dark
 sleep 2
 top p2_dark
-adb shell cmd uimode night no
-sleep 3
+# The app has its own Appearance setting (dark unless chosen): set to light, as the Settings row does
 adb shell am force-stop $PKG
+adb root; sleep 4; adb wait-for-device
+PREFS=/data/data/$PKG/shared_prefs/phone_ui.xml
+echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="appearance" value="1" /></map>' > light.xml
+adb push light.xml /data/local/tmp/light.xml
+adb shell "cat $PREFS; cp /data/local/tmp/light.xml $PREFS && chown \$(stat -c %u:%g /data/data/$PKG) $PREFS && restorecon $PREFS"
 adb shell am start -n "$PKG/$SPLASH"
 sleep 15
 top p3_light
+sleep 2
+top p4_light
 adb shell dumpsys package $PKG | grep versionName
 timeout 20 adb logcat -d | grep -E "FATAL EXCEPTION|Process: org.smarttube" | tail -5

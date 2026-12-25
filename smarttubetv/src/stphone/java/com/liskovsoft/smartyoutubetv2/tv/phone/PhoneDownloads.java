@@ -285,7 +285,11 @@ final class PhoneDownloads {
                     || !format.getMimeType().startsWith("video/mp4")) {
                 continue;
             }
-            if (best == null || "18".equals(format.getITag()) || (!"18".equals(best.getITag()) && format.getHeight() > best.getHeight())) {
+            // The original voice first (auto-dubbed videos can have a file per language), then the 360p file
+            int score = voiceScore(format);
+            int bestScore = best == null ? Integer.MIN_VALUE : voiceScore(best);
+            if (best == null || score > bestScore || score == bestScore && ("18".equals(format.getITag())
+                    || (!"18".equals(best.getITag()) && format.getHeight() > best.getHeight()))) {
                 best = format;
             }
         }
@@ -336,25 +340,36 @@ final class PhoneDownloads {
             return null;
         }
         MediaFormat best = null;
-        MediaFormat fallback = null;
+        int bestScore = Integer.MIN_VALUE;
         for (MediaFormat format : formatInfo.getAdaptiveFormats()) {
             if (format == null || TextUtils.isEmpty(format.getUrl()) || format.getMimeType() == null
                     || !format.getMimeType().startsWith("audio/mp4") || format.isDrc() || format.isOtf()) {
                 continue;
             }
-            if (fallback == null || bitrate(format) > bitrate(fallback)) {
-                fallback = format;
-            }
-            String track = format.getAudioTrackId();
-            boolean original = track == null || format.getXtags() == null || format.getXtags().contains("original");
-            if (!original) {
-                continue;
-            }
-            if (best == null || "140".equals(format.getITag()) || (!"140".equals(best.getITag()) && bitrate(format) > bitrate(best))) {
+            // The original voice before any dub, then the standard M4A (140), then the higher bitrate
+            int score = voiceScore(format);
+            if (best == null || score > bestScore || score == bestScore && ("140".equals(format.getITag())
+                    || (!"140".equals(best.getITag()) && bitrate(format) > bitrate(best)))) {
                 best = format;
+                bestScore = score;
             }
         }
-        return best != null ? best : fallback;
+        return best;
+    }
+
+    /**
+     * 2: the video's original voice; 1: not said (a video with one voice); 0: audio description; -1: a dub. Read from
+     * everything YouTube gives about the track: its tags (acont=original), its label ("es (original)", "it (dubbed-auto)"),
+     * its id (".4" is the original) and its link. A missing tag alone doesn't make a track the original: download
+     * clients leave the tags out on dubs too.
+     */
+    static int voiceScore(MediaFormat format) {
+        String track = format.getAudioTrackId();
+        if (track != null && track.endsWith(".4")) {
+            return 2;
+        }
+        return com.liskovsoft.smartyoutubetv2.tv.phone.cast.MpdRewriter.audioScore(
+                format.getXtags() + " " + format.getLanguage() + " " + format.getUrl());
     }
 
     // endregion
@@ -372,7 +387,10 @@ final class PhoneDownloads {
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .setSilent(true)
-                .setProgress(0, 0, true);
+                .setProgress(0, 0, true)
+                .setContentIntent(openDownloads(app, id, kind));
+        PhoneDownloadTask task = new PhoneDownloadTask(id, title);
+        PhoneDownloadTask.add(task);
         notify(app, id, progress);
         Toast.makeText(app, R.string.phone_download_started, Toast.LENGTH_SHORT).show();
 
@@ -381,14 +399,17 @@ final class PhoneDownloads {
             File soundTemp = null;
             File remuxed = null;
             try {
+                checkCancelled(task);
+                task.setState(PhoneDownloadTask.State.RUNNING);
                 temp = new File(app.getCacheDir(), "download_" + id + ".part");
                 long grandTotal = option.totalSize();
-                long downloaded = fetch(app, option.url, option.size, option.userAgent, temp, id, progress, 0, grandTotal);
+                long downloaded = fetch(app, option.url, option.size, option.userAgent, temp, task, progress, 0, grandTotal, option.isMerged());
 
                 File result = temp;
                 if (option.isMerged()) {
                     soundTemp = new File(app.getCacheDir(), "download_" + id + ".audio.part");
-                    fetch(app, option.audioUrl, option.audioSize, option.userAgent, soundTemp, id, progress, downloaded, grandTotal);
+                    fetch(app, option.audioUrl, option.audioSize, option.userAgent, soundTemp, task, progress, downloaded, grandTotal, true);
+                    task.setState(PhoneDownloadTask.State.JOINING);
                     progress.setProgress(0, 0, true).setContentText(app.getString(R.string.phone_download_joining));
                     notify(app, id, progress);
                     remuxed = new File(app.getCacheDir(), "download_" + id + ".mp4");
@@ -403,13 +424,21 @@ final class PhoneDownloads {
                     }
                 }
 
+                checkCancelled(task);
                 String name = fileName(title) + (option.audio ? ".m4a" : ".mp4");
                 String mime = option.audio ? "audio/mp4" : "video/mp4";
                 save(app, result, name, mime, kind, details);
+                PhoneDownloadTask.remove(task);
                 done(app, id, title, kind);
             } catch (Exception e) {
-                Log.e(TAG, "Download failed: " + e);
-                failed(app, id, title);
+                if (task.isCancelled()) {
+                    PhoneDownloadTask.remove(task);
+                    NotificationManagerCompat.from(app).cancel(id);
+                } else {
+                    Log.e(TAG, "Download failed: " + e);
+                    task.setState(PhoneDownloadTask.State.FAILED); // stays in Downloads until it's dismissed
+                    failed(app, id, title);
+                }
             } finally {
                 if (temp != null) {
                     temp.delete();
@@ -424,12 +453,28 @@ final class PhoneDownloads {
         });
     }
 
+    /** The X in Downloads: a waiting or running download stops, a failed one leaves the list */
+    static void cancel(Context context, PhoneDownloadTask task) {
+        boolean ended = task.state() == PhoneDownloadTask.State.FAILED;
+        task.cancel();
+        PhoneDownloadTask.remove(task); // gone from the list at once; the download thread stops at its next check
+        if (ended || task.state() == PhoneDownloadTask.State.WAITING) {
+            NotificationManagerCompat.from(context).cancel(task.id);
+        }
+    }
+
+    private static void checkCancelled(PhoneDownloadTask task) throws IOException {
+        if (task.isCancelled()) {
+            throw new IOException("Cancelled");
+        }
+    }
+
     /**
      * The file in pieces (ranged requests), a few retries per piece. The progress counts from offset of grandTotal
-     * (picture then sound for the joined qualities). Returns the bytes downloaded.
+     * (picture then sound for the joined qualities; joined: this file is only one of the two). Returns the bytes downloaded.
      */
-    private static long fetch(Context app, String url, long size, String userAgent, File target, int id,
-                              NotificationCompat.Builder progress, long offset, long grandTotal) throws IOException {
+    private static long fetch(Context app, String url, long size, String userAgent, File target, PhoneDownloadTask task,
+                              NotificationCompat.Builder progress, long offset, long grandTotal, boolean joined) throws IOException {
         OkHttpClient client = mediaClient();
         long total = size;
         long position = 0;
@@ -438,6 +483,7 @@ final class PhoneDownloads {
 
         try (OutputStream out = new FileOutputStream(target)) {
             while (total <= 0 || position < total) {
+                checkCancelled(task);
                 long end = position + CHUNK - 1;
                 if (total > 0) {
                     end = Math.min(end, total - 1);
@@ -469,10 +515,13 @@ final class PhoneDownloads {
                             while ((read = in.read(buffer)) != -1) {
                                 out.write(buffer, 0, read);
                                 received += read;
+                                checkCancelled(task);
                                 long now = SystemClock.uptimeMillis();
                                 if (now - lastUpdate > 700) {
                                     lastUpdate = now;
-                                    showProgress(app, id, progress, offset + position + received, grandTotal > 0 ? grandTotal : -1);
+                                    // A single file whose size came with its first piece: that is the whole download
+                                    long all = grandTotal > 0 ? grandTotal : joined ? -1 : total;
+                                    showProgress(app, task, progress, offset + position + received, all);
                                 }
                             }
                         }
@@ -480,7 +529,7 @@ final class PhoneDownloads {
                         break;
                     } catch (IOException e) {
                         lastError = e;
-                        if (received > 0) {
+                        if (received > 0 || task.isCancelled()) {
                             throw e; // part of the piece is already written: start over would corrupt the file
                         }
                         SystemClock.sleep(1000L * (attempt + 1));
@@ -734,28 +783,68 @@ final class PhoneDownloads {
         }
     }
 
-    private static void showProgress(Context app, int id, NotificationCompat.Builder progress, long done, long total) {
+    private static void showProgress(Context app, PhoneDownloadTask task, NotificationCompat.Builder progress, long done, long total) {
+        task.progress(SystemClock.elapsedRealtime(), done, total);
         if (total > 0) {
             int percent = (int) (done * 100 / total);
             progress.setProgress(100, percent, false)
-                    .setContentText(app.getString(R.string.phone_download_progress, sizeText(done), sizeText(total)));
+                    .setContentText(statusText(app, task));
         } else {
-            progress.setProgress(0, 0, true).setContentText(sizeText(done));
+            progress.setProgress(0, 0, true).setContentText(statusText(app, task));
         }
-        notify(app, id, progress);
+        notify(app, task.id, progress);
     }
 
-    private static void done(Context app, int id, String title, Kind kind) {
+    /** "12.0 MB of 30.5 MB · 2.1 MB/s · 9 sec left", or what the download is waiting for */
+    static String statusText(Context context, PhoneDownloadTask task) {
+        switch (task.state()) {
+            case WAITING:
+                return context.getString(R.string.phone_download_waiting);
+            case JOINING:
+                return context.getString(R.string.phone_download_joining);
+            case FAILED:
+                return context.getString(R.string.phone_download_failed);
+            default:
+                break;
+        }
+        long now = SystemClock.elapsedRealtime();
+        StringBuilder text = new StringBuilder(task.total() > 0
+                ? context.getString(R.string.phone_download_progress, sizeText(task.done()), sizeText(task.total()))
+                : sizeText(task.done()));
+        long speed = task.speed(now);
+        if (speed > 0) {
+            text.append(" · ").append(context.getString(R.string.phone_download_speed, sizeText(speed)));
+        }
+        long left = task.secondsLeft(now);
+        if (left >= 0) {
+            text.append(" · ").append(timeLeft(context, left));
+        }
+        return text.toString();
+    }
+
+    private static String timeLeft(Context context, long seconds) {
+        if (seconds < 60) {
+            return context.getString(R.string.phone_download_left_sec, Math.max(1, seconds));
+        }
+        long minutes = (seconds + 30) / 60;
+        return minutes < 60 ? context.getString(R.string.phone_download_left_min, minutes)
+                : context.getString(R.string.phone_download_left_hours, minutes / 60, minutes % 60);
+    }
+
+    private static PendingIntent openDownloads(Context app, int id, Kind kind) {
         Intent open = new Intent(app, PhoneDownloadsActivity.class)
                 .putExtra(PhoneDownloadsActivity.EXTRA_KIND, kind.name())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(app, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private static void done(Context app, int id, String title, Kind kind) {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(title)
                 .setContentText(app.getString(R.string.phone_download_done))
                 .setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(app, id, open,
-                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                .setContentIntent(openDownloads(app, id, kind));
         notify(app, id, builder);
         MAIN.post(() -> Toast.makeText(app, app.getString(R.string.phone_download_done), Toast.LENGTH_SHORT).show());
     }

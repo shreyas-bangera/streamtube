@@ -76,6 +76,12 @@
     <string name="phone_download_audio_from_video">From the 360p video\'s sound</string>
     <string name="phone_download_no_hd">Higher qualities can\'t be saved</string>
     <string name="phone_download_no_hd_reason">YouTube streams them for this video without a file to download</string>
+    <string name="phone_download_speed">%1$s/s</string>
+    <string name="phone_download_left_sec">%1$d sec left</string>
+    <string name="phone_download_left_min">%1$d min left</string>
+    <string name="phone_download_left_hours">%1$d h %2$d min left</string>
+    <string name="phone_download_more">%1$d more waiting</string>
+    <string name="phone_download_cancel">Cancel download</string>
     <string name="phone_download_joining">Joining video and sound…</string>
     <string name="phone_download_done">Saved to Download/StreamTube</string>
     <string name="phone_download_failed">Download failed</string>

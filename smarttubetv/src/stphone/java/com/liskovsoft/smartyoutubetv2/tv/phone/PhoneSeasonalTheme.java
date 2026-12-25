@@ -143,7 +143,7 @@ final class PhoneSeasonalTheme {
         if (!mRunning || !isAutomatic() || !theme.enabled || System.currentTimeMillis() >= theme.startsAt) {
             return;
         }
-        for (String url : new String[] {theme.hat, theme.header, theme.footer}) {
+        for (String url : new String[] {theme.hat, theme.header, theme.headerNight, theme.headerLight, theme.footer}) {
             if (url != null) {
                 Glide.with(mActivity).downloadOnly().load(url).preload();
             }
@@ -175,12 +175,45 @@ final class PhoneSeasonalTheme {
         if (mDecor != null && (!Objects.equals(mDecorConfig, decor) || (decor == null) != (mDecor.getVisibility() != View.VISIBLE))) {
             mDecorConfig = decor;
             mDecor.setConfig(decor);
+            loadSleigh(decor != null ? decor.sleighUrl : null);
         }
-        String header = visible ? theme.header : null;
+        // A picture for each appearance when the theme has them (a night sky would be a dark band in the light one)
+        boolean night = PhoneTheme.isNight(mActivity);
+        String header = !visible ? null : night && theme.headerNight != null ? theme.headerNight
+                : !night && theme.headerLight != null ? theme.headerLight : theme.header;
         if (!Objects.equals(mHeaderArtwork, header)) {
             mHeaderArtwork = header;
             setArtwork(mHeader, header);
         }
+    }
+
+    private com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap> mSleighTarget;
+
+    /** Santa's sleigh picture for the decorations: downloaded (and kept) like the other artwork */
+    private void loadSleigh(String url) {
+        if (mSleighTarget != null) {
+            Glide.with(mActivity).clear(mSleighTarget);
+            mSleighTarget = null;
+        }
+        if (url == null || mDecor == null) {
+            return;
+        }
+        PhoneSeasonalDecor decor = mDecor;
+        mSleighTarget = new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
+            @Override
+            public void onResourceReady(android.graphics.Bitmap bitmap,
+                    com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
+                if (!mDestroyed) {
+                    decor.setSleigh(bitmap);
+                }
+            }
+
+            @Override
+            public void onLoadCleared(android.graphics.drawable.Drawable placeholder) {
+                decor.setSleigh(null);
+            }
+        };
+        Glide.with(mActivity).asBitmap().load(url).diskCacheStrategy(DiskCacheStrategy.DATA).into(mSleighTarget);
     }
 
     private void setArtwork(ImageView view, String url) {
@@ -225,6 +258,8 @@ final class PhoneSeasonalTheme {
         final long endsAt;
         final String hat;
         final String header;
+        final String headerNight; // for the dark appearance (decor.headerNight, newer builds); null: header
+        final String headerLight; // for the light appearance (decor.headerLight, newer builds); null: header
         final String footer;
         /** Lights and snow drawn by the app (builds that know "decor"); null: none */
         final PhoneSeasonalDecor.Config decor;
@@ -242,6 +277,8 @@ final class PhoneSeasonalTheme {
             hat = artwork(json, "logo");
             PhoneSeasonalDecor.Config decor = null;
             String header = artwork(json, "header");
+            String headerNight = null;
+            String headerLight = null;
             JSONObject decorJson = json.optJSONObject("decor");
             if (decorJson != null) {
                 try {
@@ -249,12 +286,16 @@ final class PhoneSeasonalTheme {
                     if (decorJson.has("header")) {
                         header = artwork(decorJson, "header"); // "" hides the header picture behind the lights
                     }
+                    headerNight = artwork(decorJson, "headerNight");
+                    headerLight = artwork(decorJson, "headerLight");
                 } catch (JSONException | IllegalArgumentException e) {
                     decor = null; // a broken decor block leaves the rest of the theme working
                 }
             }
             this.decor = decor;
             this.header = header;
+            this.headerNight = headerNight;
+            this.headerLight = headerLight;
             footer = artwork(json, "footer");
         }
 
@@ -282,7 +323,32 @@ final class PhoneSeasonalTheme {
                 config.snowSize = clamp(snow.optDouble("size", 1), 0.5, 2.5);
                 config.snowColor = color(snow.optString("color", "#FFFFFF"));
             }
-            if (config.lightColors == null && config.snowAmount == 0) {
+            JSONObject ornaments = json.optJSONObject("ornaments");
+            if (ornaments != null && ornaments.optBoolean("enabled", true) && config.lightColors != null) {
+                org.json.JSONArray colors = ornaments.optJSONArray("colors");
+                int count = colors != null ? Math.min(colors.length(), 12) : 0;
+                config.ornamentColors = new int[count > 0 ? count : 4];
+                for (int i = 0; i < count; i++) {
+                    config.ornamentColors[i] = color(colors.getString(i));
+                }
+                if (count == 0) {
+                    config.ornamentColors = new int[] {0xFFC62828, 0xFFE0B13A, 0xFF1E6FD9, 0xFF2E7D32};
+                }
+            }
+            config.holly = json.optBoolean("holly", false) && config.lightColors != null;
+            JSONObject stars = json.optJSONObject("stars");
+            if (stars != null && stars.optBoolean("enabled", true)) {
+                config.starAmount = Math.round(clamp(stars.optDouble("amount", 10), 0, 40));
+                config.starColor = color(stars.optString("color", "#FFE9A8"));
+            }
+            JSONObject sleigh = json.optJSONObject("sleigh");
+            if (sleigh != null && sleigh.optBoolean("enabled", true)) {
+                config.sleighUrl = artwork(sleigh, "image");
+                config.sleighEverySec = clamp(sleigh.optDouble("every", 40), 8, 900);
+                config.sleighHeightDp = clamp(sleigh.optDouble("size", 38), 20, 72);
+                config.sleighSpeed = clamp(sleigh.optDouble("speed", 1), 0.4, 2.5);
+            }
+            if (config.lightColors == null && config.snowAmount == 0 && config.sleighUrl == null && config.starAmount == 0) {
                 return null;
             }
             return config;

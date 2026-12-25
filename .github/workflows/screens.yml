@@ -14,6 +14,9 @@ on:
       profile:
         description: "Emulator device profile"
         default: "pixel_6"
+      patch:
+        description: "Test-only patch for this build (in .github/patches), never in a release"
+        default: ""
 
 jobs:
   screens:
@@ -27,6 +30,25 @@ jobs:
 
       - name: Apply submodule patches
         run: git -C MediaServiceCore apply --ignore-whitespace --whitespace=nowarn ../.github/patches/mediaservicecore.patch
+
+      - name: Test patch
+        if: inputs.patch != ''
+        run: git apply ".github/patches/${{ inputs.patch }}"
+
+      # Two pictures that move and can't be mixed up, and files to download
+      - name: Test media
+        if: inputs.patch != ''
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p media/dl
+          ENC="-c:v libx264 -pix_fmt yuv420p -preset veryfast -movflags +faststart"
+          ffmpeg -v error -f lavfi -i testsrc=s=1280x720:r=30:d=18 -f lavfi -i sine=440:d=18 $ENC -c:a aac media/v1.mp4
+          ffmpeg -v error -f lavfi -i "mandelbrot=s=1280x720:r=30" -f lavfi -i sine=660:d=60 -t 60 $ENC -c:a aac media/v0.mp4
+          ffmpeg -v error -f lavfi -i "testsrc2=s=1280x720:r=30:d=12" $ENC -b:v 7M -minrate 7M -maxrate 7M -bufsize 7M -x264-params nal-hrd=cbr media/dl/video.mp4
+          ffmpeg -v error -f lavfi -i sine=440:d=12 -c:a aac media/dl/audio.m4a
+          ffmpeg -v error -i media/dl/video.mp4 -i media/dl/audio.m4a -c copy media/dl/whole.mp4
+          ls -l media media/dl
+          sed -i "s/TEST_VIDEO/$(stat -c %s media/dl/video.mp4)/; s/TEST_AUDIO/$(stat -c %s media/dl/audio.m4a)/" smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloads.java
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4

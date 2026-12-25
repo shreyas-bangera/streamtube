@@ -88,6 +88,16 @@ public class PhoneDownloadsActivity extends PhoneActivity {
     private boolean mRtl;
     private volatile int mLoadGeneration;
     private Item mPendingDelete;
+    /** The downloads that aren't finished, above the tabs (gone when there are none) */
+    private LinearLayout mActive;
+    private static final int MAX_ACTIVE_ROWS = 4;
+    private final Runnable mActiveTicker = new Runnable() {
+        @Override
+        public void run() {
+            showActive();
+            mHandler.postDelayed(this, 1000);
+        }
+    };
 
     static final class Item {
         final Uri uri;
@@ -129,6 +139,7 @@ public class PhoneDownloadsActivity extends PhoneActivity {
         setContentView(R.layout.phone_downloads_library);
         mPager = findViewById(R.id.phone_download_pager);
         mIndicator = findViewById(R.id.phone_download_indicator);
+        mActive = findViewById(R.id.phone_download_active);
         mRtl = (getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0
                 && getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         mNormalText = getColor(R.color.phone_text_2);
@@ -274,6 +285,7 @@ public class PhoneDownloadsActivity extends PhoneActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        mHandler.post(mActiveTicker);
         if (Build.VERSION.SDK_INT >= 29) {
             getContentResolver().registerContentObserver(MediaStore.Downloads.EXTERNAL_CONTENT_URI, true, mDownloadObserver);
         }
@@ -281,6 +293,7 @@ public class PhoneDownloadsActivity extends PhoneActivity {
 
     @Override
     protected void onStop() {
+        mHandler.removeCallbacks(mActiveTicker);
         if (Build.VERSION.SDK_INT >= 29) {
             getContentResolver().unregisterContentObserver(mDownloadObserver);
             mHandler.removeCallbacks(mReload);
@@ -308,6 +321,50 @@ public class PhoneDownloadsActivity extends PhoneActivity {
     @Override
     protected void onListScrollEnd(Video lastVideo) {
     }
+
+    // region In progress
+
+    private void showActive() {
+        List<PhoneDownloadTask> tasks = PhoneDownloadTask.all();
+        int rows = Math.min(tasks.size(), MAX_ACTIVE_ROWS);
+        mActive.setVisibility(rows > 0 ? View.VISIBLE : View.GONE);
+        // The rows are kept and filled again (every second): no flicker, and a tap is never lost. The last view says
+        // how many more are waiting.
+        while (mActive.getChildCount() < rows + 1) {
+            mActive.addView(getLayoutInflater().inflate(R.layout.phone_download_active_row, mActive, false), mActive.getChildCount() - 1);
+        }
+        while (mActive.getChildCount() > rows + 1) {
+            mActive.removeViewAt(mActive.getChildCount() - 2);
+        }
+        for (int i = 0; i < rows; i++) {
+            PhoneDownloadTask task = tasks.get(i);
+            View row = mActive.getChildAt(i);
+            setText(row.findViewById(R.id.phone_download_active_title), task.title);
+            setText(row.findViewById(R.id.phone_download_active_status), PhoneDownloads.statusText(this, task));
+            android.widget.ProgressBar bar = row.findViewById(R.id.phone_download_active_bar);
+            PhoneDownloadTask.State state = task.state();
+            boolean moving = state == PhoneDownloadTask.State.RUNNING || state == PhoneDownloadTask.State.JOINING;
+            bar.setVisibility(state == PhoneDownloadTask.State.FAILED ? View.GONE : View.VISIBLE);
+            bar.setIndeterminate(moving && (state == PhoneDownloadTask.State.JOINING || task.percent() < 0));
+            bar.setProgress(Math.max(0, task.percent()));
+            row.findViewById(R.id.phone_download_active_cancel).setOnClickListener(v -> {
+                PhoneDownloads.cancel(getApplicationContext(), task);
+                showActive();
+            });
+        }
+        TextView more = findViewById(R.id.phone_download_active_more);
+        more.setVisibility(tasks.size() > rows ? View.VISIBLE : View.GONE);
+        setText(more, getString(R.string.phone_download_more, tasks.size() - rows));
+    }
+
+    /** Only when it changed: a layout pass (and a screen reader's announcement) for nothing otherwise */
+    private static void setText(TextView view, String text) {
+        if (!TextUtils.equals(view.getText(), text)) {
+            view.setText(text);
+        }
+    }
+
+    // endregion
 
     // region Files
 
@@ -475,6 +532,7 @@ public class PhoneDownloadsActivity extends PhoneActivity {
             return;
         }
         mAllItems = items;
+        showActive(); // one that just finished moves to the saved files, never in both
         for (DownloadPage page : mPages) {
             List<Item> filtered = new ArrayList<>();
             for (Item item : items) {

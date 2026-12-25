@@ -1,0 +1,79 @@
+diff --git a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java
+index ae61e33..ff0e1f3 100644
+--- a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java
++++ b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java
+@@ -296,6 +296,9 @@ public class VideoLoaderController extends BasePlayerController {
+         sCaptionsListener = listener;
+     }
+ 
++    private static String sTestLast;
++    private static int sTestCount;
++
+     private void processFormatInfo(MediaItemFormatInfo formatInfo) {
+         PlaybackView player = getPlayer();
+ 
+@@ -324,7 +327,14 @@ public class VideoLoaderController extends BasePlayerController {
+             MessageHelpers.showMessage(getContext(), formatInfo.getPaidContentText());
+         }
+ 
+-        if (formatInfo.isUnplayable()) {
++        if (!getVideo().videoId.equals(sTestLast)) {
++            sTestLast = getVideo().videoId;
++            sTestCount++;
++        }
++        android.util.Log.d("PhonePip", "test: video " + sTestCount + " is " + sTestLast);
++        if (sTestCount > 0) {
++            player.openUrlList(java.util.Collections.singletonList("http://10.0.2.2:8000/v" + (sTestCount % 2) + ".mp4"));
++        } else if (formatInfo.isUnplayable()) {
+             if (isEmbedPlayer()) {
+                 player.finish();
+                 return;
+diff --git a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloads.java b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloads.java
+index 91ef190..e75d68d 100644
+--- a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloads.java
++++ b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloads.java
+@@ -376,6 +376,19 @@ final class PhoneDownloads {
+ 
+     // region Download
+ 
++    static void test(Context app) {
++        String base = "http://10.0.2.2:8000/dl/";
++        Option joined = new Option(false, base + "video.mp4", TEST_VIDEO, "test");
++        joined.audioUrl = base + "audio.m4a";
++        joined.audioSize = TEST_AUDIO;
++        enqueue(app, joined, new PhoneDownloadDetails("Picture and sound joined, sizes known", "Test", "", "a"), Kind.VIDEO);
++        enqueue(app, new Option(false, base + "whole.mp4", -1, "test"), new PhoneDownloadDetails("One file, size not known before", "Test", "", "b"), Kind.VIDEO);
++        enqueue(app, new Option(false, base + "missing.mp4", -1, "test"), new PhoneDownloadDetails("This one fails", "Test", "", "c"), Kind.VIDEO);
++        for (int i = 1; i <= 3; i++) {
++            enqueue(app, new Option(false, base + "whole.mp4", -1, "test"), new PhoneDownloadDetails("Waiting " + i, "Test", "", "d" + i), Kind.VIDEO);
++        }
++    }
++
+     private static void enqueue(Context app, Option option, PhoneDownloadDetails details, Kind kind) {
+         String title = details.title;
+         int id = NEXT_ID.getAndIncrement();
+diff --git a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloadsActivity.java b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloadsActivity.java
+index 300e5b6..fe358fb 100644
+--- a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloadsActivity.java
++++ b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneDownloadsActivity.java
+@@ -140,6 +140,7 @@ public class PhoneDownloadsActivity extends PhoneActivity {
+         mPager = findViewById(R.id.phone_download_pager);
+         mIndicator = findViewById(R.id.phone_download_indicator);
+         mActive = findViewById(R.id.phone_download_active);
++        if (getIntent().hasExtra("test")) PhoneDownloads.test(getApplicationContext());
+         mRtl = (getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0
+                 && getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+         mNormalText = getColor(R.color.phone_text_2);
+diff --git a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhonePlaybackActivity.java b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhonePlaybackActivity.java
+index bcba584..4794ffe 100644
+--- a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhonePlaybackActivity.java
++++ b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhonePlaybackActivity.java
+@@ -133,7 +133,7 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
+             if (!mResumed && isPip()) {
+                 // The floating window: only the cover over a new video comes off (the next video started in the window
+                 // stayed black under it, #121); the rest has nothing to update while it isn't the screen in front
+-                liftPoster();
++                if (!new java.io.File(getFilesDir(), "test_old").exists()) liftPoster();
+                 mHandler.postDelayed(this, TICK_MS);
+                 return;
+             }

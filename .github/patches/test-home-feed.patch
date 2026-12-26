@@ -1,0 +1,125 @@
+diff --git a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java
+index 8d81a5a..b0d3cd7 100644
+--- a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java
++++ b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java
+@@ -745,6 +745,29 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
+                                 }
+ 
+                                 VideoGroup videoGroup = VideoGroup.from(mediaGroup, section, groupIndex.incrementAndGet());
++                                // Test: three blocks of three; B and C repeat videos of A
++                                if (sTestBlocks >= 3 || videoGroup.getVideos() == null || videoGroup.getVideos().size() < 3) {
++                                    groupIndex.decrementAndGet();
++                                    continue;
++                                }
++                                char name = (char) ('A' + sTestBlocks++);
++                                List<Video> own = new ArrayList<>(videoGroup.getVideos().subList(0, 3));
++                                videoGroup.getVideos().clear();
++                                for (int i = 0; i < 3; i++) {
++                                    own.get(i).title = "TEST " + name + (i + 1);
++                                    own.get(i).videoId = "test" + name + i;
++                                    videoGroup.getVideos().add(own.get(i));
++                                }
++                                if (name == 'A') {
++                                    sTestFirst = own.get(0);
++                                } else {
++                                    Video again = sTestFirst.copy();
++                                    again.title = "TEST A1";
++                                    again.videoId = "testA0";
++                                    again.setGroup(videoGroup);
++                                    videoGroup.getVideos().add(1, again);
++                                }
++                                sTestNames.put(videoGroup, name);
+ 
+                                 if (TextUtils.isEmpty(videoGroup.getTitle())) {
+                                     videoGroup.setTitle(getContext().getString(R.string.suggestions));
+@@ -753,7 +776,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
+                                 getView().updateSection(videoGroup);
+                                 mBrowseProcessor.process(videoGroup);
+ 
+-                                continueGroupIfNeeded(videoGroup, false);
+                             }
+                         },
+                         error -> {
+@@ -814,6 +836,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
+         mActions.add(updateAction);
+     }
+ 
++    private static int sTestBlocks;
++    private static Video sTestFirst;
++    private static final java.util.Map<VideoGroup, Character> sTestNames = new java.util.IdentityHashMap<>();
++    private static final java.util.Map<Character, Integer> sTestPages = new java.util.HashMap<>();
++
+     private void continueGroup(VideoGroup group) {
+         continueGroup(group, true);
+     }
+@@ -836,6 +863,32 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
+ 
+         Log.d(TAG, "continueGroup: start continue group: " + group.getTitle());
+ 
++        Character testName = sTestNames.get(group);
++        if (testName != null) {
++            // Test: C always fails; B and A have two more pages of two
++            int page = sTestPages.containsKey(testName) ? sTestPages.get(testName) : 1;
++            boolean works = testName != 'C' && page <= 2;
++            android.util.Log.d("PhoneNewVideos", "test: block " + testName + (works ? " page " + page : " gives nothing"));
++            sTestPages.put(testName, page + 1);
++            getView().showProgressBar(true);
++            mActions.add(Observable.timer(400, java.util.concurrent.TimeUnit.MILLISECONDS, io.reactivex.android.schedulers.AndroidSchedulers.mainThread())
++                    .subscribe(t -> {
++                        getView().showProgressBar(false);
++                        if (works) {
++                            for (int i = 1; i <= 2; i++) {
++                                Video more = sTestFirst.copy();
++                                more.title = "TEST " + testName + " page " + page + "." + i;
++                                more.videoId = "test" + testName + page + i;
++                                more.setGroup(group);
++                                group.getVideos().add(more);
++                            }
++                            group.setAction(VideoGroup.ACTION_APPEND);
++                            getView().updateSection(group);
++                        }
++                    }, e -> {}, () -> getView().showProgressBar(false)));
++            return;
++        }
++
+         // Small amount of items == small load time. Loading bar are useless?
+         if (showLoading) {
+             getView().showProgressBar(true);
+diff --git a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/FeedAdapter.java b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/FeedAdapter.java
+index 5f08abf..bc5a7d6 100644
+--- a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/FeedAdapter.java
++++ b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/FeedAdapter.java
+@@ -403,7 +403,7 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+         if (mMode == MODE_SHELVES || mMode == MODE_SETTINGS) {
+             return null;
+         }
+-        if (mMode == MODE_FEED) {
++        if (mMode == MODE_FEED && !TEST_OLD) {
+             List<Group> blocks = new ArrayList<>();
+             for (Group group : mGroups) {
+                 if (!group.videos.isEmpty() && !isShortsBlock(group)) {
+@@ -762,8 +762,10 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+     }
+ 
+     /** Home: YouTube puts the same video in several of its blocks, the list shows it once */
++    private static final boolean TEST_OLD = new java.io.File(com.liskovsoft.sharedutils.prefs.GlobalPreferences.context().getFilesDir(), "test_old").exists();
++
+     private static void addOnce(List<Object> items, java.util.Set<String> listed, Video video) {
+-        if (video == null || video.videoId == null || listed.add(video.videoId)) {
++        if (TEST_OLD || video == null || video.videoId == null || listed.add(video.videoId)) {
+             items.add(video);
+         }
+     }
+diff --git a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneBrowseActivity.java b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneBrowseActivity.java
+index 36ae423..7a77461 100644
+--- a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneBrowseActivity.java
++++ b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneBrowseActivity.java
+@@ -2164,7 +2164,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
+             stopRefreshing();
+         }
+         showProgress(show);
+-        if (!show && isHomeFeed() && !mAdapter.isEmpty()) {
++        if (!show && isHomeFeed() && !mAdapter.isEmpty() && !new java.io.File(getFilesDir(), "test_old").exists()) {
+             // Loaded or failed. At the very end of the list there's no scrolling left that would ask again: look now
+             // whether another part of Home has more (it stops by itself, see PhoneHomeFeed)
+             checkScrollEndLater();

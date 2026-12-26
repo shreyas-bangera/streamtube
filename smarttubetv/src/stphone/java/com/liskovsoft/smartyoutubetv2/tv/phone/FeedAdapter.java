@@ -154,6 +154,7 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final RecyclerView.RecycledViewPool mInnerPool = new RecyclerView.RecycledViewPool();
     private int mMode = MODE_FLAT;
     private final PhoneHomeFeed<Group, Video> mHome = new PhoneHomeFeed<>();
+    private boolean mHomeEndLogged;
     private final PhoneMusicFeed mMusic = new PhoneMusicFeed();
     /** A music playlist: a note on each duration badge, like YouTube */
     private boolean mMusicBadges;
@@ -411,8 +412,11 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 }
             }
             Group next = mHome.next(blocks, mItems.size(), android.os.SystemClock.elapsedRealtime());
-            android.util.Log.d("PhoneNewVideos", next == null ? "home: nothing more from any of " + blocks.size() + " blocks"
-                    : "home: more from block " + (blocks.indexOf(next) + 1) + " of " + blocks.size() + ", " + mItems.size() + " items shown");
+            if (next != null || !mHomeEndLogged) { // (asked again on every scroll at the end: said once)
+                mHomeEndLogged = next == null;
+                android.util.Log.d("PhoneNewVideos", next == null ? "home: nothing more from any of " + blocks.size() + " blocks"
+                        : "home: more from block " + (blocks.indexOf(next) + 1) + " of " + blocks.size() + ", " + mItems.size() + " items shown");
+            }
             return next != null ? next.videos.get(next.videos.size() - 1) : null;
         }
 

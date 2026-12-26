@@ -26,9 +26,13 @@ feed() {
   for i in $(seq 18); do
     timeout 30 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep 'phone_title"' | sed -E 's/.* text="([^"]*)".*bounds="\[[0-9]+,([0-9]+)\].*/\2\t\1/' | sort -n | cut -f2 | awk -v s=$i '{print s "\t" $0}' >> seen_$1.txt
-    adb shell input swipe 540 1700 540 700 700
+    adb shell input swipe 1070 1700 1070 700 700
   done
-  for i in $(seq 40); do adb shell input swipe 540 1900 540 300 120; sleep 0.7; done
+  # (from the edge beside the cards, slow enough to never count as a tap; back to Home if something opened anyway)
+  for i in $(seq 45); do
+    adb shell input swipe 1070 1800 1070 400 260; sleep 0.5
+    if [ $((i % 9)) = 0 ] && ! adb shell dumpsys activity activities | grep topResumedActivity | grep -q PhoneBrowseActivity; then echo "== left Home, back"; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+  done
   sleep 6
   python3 - "$1" <<'PY'
 import sys

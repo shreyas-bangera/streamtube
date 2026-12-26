@@ -1,5 +1,20 @@
+diff --git a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/data/VideoGroup.java b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/data/VideoGroup.java
+index 6dbc01d..f0e5d78 100644
+--- a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/data/VideoGroup.java
++++ b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/data/VideoGroup.java
+@@ -184,6 +184,10 @@ public class VideoGroup {
+         return videoGroup;
+     }
+ 
++    public List<Video> testVideos() {
++        return mVideos;
++    }
++
+     public List<Video> getVideos() {
+         // NOTE: Don't make the collection read only
+         // The collection will be filtered inside VideoGroupObjectAdapter
 diff --git a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java
-index 8d81a5a..b0d3cd7 100644
+index 8d81a5a..b5c0b05 100644
 --- a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java
 +++ b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java
 @@ -745,6 +745,29 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
@@ -13,11 +28,11 @@ index 8d81a5a..b0d3cd7 100644
 +                                }
 +                                char name = (char) ('A' + sTestBlocks++);
 +                                List<Video> own = new ArrayList<>(videoGroup.getVideos().subList(0, 3));
-+                                videoGroup.getVideos().clear();
++                                videoGroup.testVideos().clear();
 +                                for (int i = 0; i < 3; i++) {
 +                                    own.get(i).title = "TEST " + name + (i + 1);
 +                                    own.get(i).videoId = "test" + name + i;
-+                                    videoGroup.getVideos().add(own.get(i));
++                                    videoGroup.testVideos().add(own.get(i));
 +                                }
 +                                if (name == 'A') {
 +                                    sTestFirst = own.get(0);
@@ -26,7 +41,7 @@ index 8d81a5a..b0d3cd7 100644
 +                                    again.title = "TEST A1";
 +                                    again.videoId = "testA0";
 +                                    again.setGroup(videoGroup);
-+                                    videoGroup.getVideos().add(1, again);
++                                    videoGroup.testVideos().add(1, again);
 +                                }
 +                                sTestNames.put(videoGroup, name);
  
@@ -73,7 +88,7 @@ index 8d81a5a..b0d3cd7 100644
 +                                more.title = "TEST " + testName + " page " + page + "." + i;
 +                                more.videoId = "test" + testName + page + i;
 +                                more.setGroup(group);
-+                                group.getVideos().add(more);
++                                group.testVideos().add(more);
 +                            }
 +                            group.setAction(VideoGroup.ACTION_APPEND);
 +                            getView().updateSection(group);

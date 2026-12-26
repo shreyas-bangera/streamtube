@@ -9,6 +9,7 @@ mkdir -p $OUT
 adb root; sleep 4; adb wait-for-device
 adb install -r -g app.apk
 adb shell settings put global hide_error_dialogs 1
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
 adb shell settings put system accelerometer_rotation 0
 shot() {
   timeout 30 adb exec-out screencap -p > "$OUT/$1.png"
@@ -36,7 +37,7 @@ print('== repeated: '+(', '.join(sorted({t[5:] for t in order if order.count(t)>
 PY
   set -x
   shot $1_end
-  echo "== log $1"; adb logcat -d -v time | grep -E "PhoneNewVideos|FATAL EXCEPTION|Process: org.smarttube" | cut -c1-170 | tail -40
+  echo "== log $1"; adb logcat -d -v time | grep -E "PhoneNewVideos|BrowsePresenter.*error|FATAL EXCEPTION|Process: org.smarttube" | cut -c1-170 | tail -40
 }
 adb shell am start -n "$PKG/$SPLASH"; sleep 22
 adb shell input keyevent KEYCODE_BACK

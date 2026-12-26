@@ -76,6 +76,12 @@
     <string name="phone_download_audio_from_video">Do áudio do vídeo em 360p</string>
     <string name="phone_download_no_hd">Não é possível salvar em qualidades mais altas</string>
     <string name="phone_download_no_hd_reason">O YouTube transmite este vídeo nessas qualidades sem disponibilizar um arquivo para download</string>
+    <string name="phone_download_speed">%1$s/s</string>
+    <string name="phone_download_left_sec">%1$d s restantes</string>
+    <string name="phone_download_left_min">%1$d min restantes</string>
+    <string name="phone_download_left_hours">%1$d h %2$d min restantes</string>
+    <string name="phone_download_more">Mais %1$d na fila</string>
+    <string name="phone_download_cancel">Cancelar download</string>
     <string name="phone_download_joining">Unindo vídeo e áudio…</string>
     <string name="phone_download_done">Salvo em Download/StreamTube</string>
     <string name="phone_download_failed">Falha no download</string>
@@ -118,7 +124,7 @@
     <string name="phone_shortcut_history">Histórico</string>
     <string name="phone_incognito">Anônimo</string>
     <string name="phone_you_watch_later">Assistir mais tarde</string>
-    <string name="phone_you_liked">Vídeos marcados com "Gostei"</string>
+    <string name="phone_you_liked">Vídeos marcados com \"Gostei\"</string>
     <string name="phone_quality_auto">Automática (recomendada)</string>
     <string name="phone_pip">Picture-in-picture</string>
     <string name="phone_quality_auto_short">Automática</string>
@@ -156,8 +162,12 @@
     <string name="phone_incognito_started">O modo anônimo está ativado: os vídeos que você assistir não serão adicionados ao seu histórico do YouTube</string>
     <string name="phone_incognito_ended">O modo anônimo está desativado</string>
     <string name="phone_open_links">Abrir links do YouTube no StreamTube</string>
-    <string name="phone_open_links_hint">Toque em "Adicionar link" e ative os links do YouTube</string>
+    <string name="phone_open_links_hint">Toque em \"Adicionar link\" e ative os links do YouTube</string>
     <!-- Você > Downloads -->
+    <string name="phone_open_links_youtube">Os links aparecem desativados porque o app do YouTube está configurado para abri-los, e o Android permite que apenas um app cuide deles.\n\n1. Abra as configurações do YouTube e desative \"Abrir links compatíveis\".\n2. Volte, abra as configurações do StreamTube, toque em \"Adicionar link\" e ative os links do YouTube.</string>
+    <string name="phone_open_links_step1">1. Configurações do YouTube</string>
+    <string name="phone_open_links_step2">2. Configurações do StreamTube</string>
+    <string name="phone_open_links_youtube_hint">Desative \"Abrir links compatíveis\" e depois volte</string>
     <string name="phone_downloads">Downloads</string>
     <string name="phone_downloads_empty">Você ainda não baixou nada.\nUse a opção Baixar em um vídeo para salvá-lo aqui.</string>
     <string name="phone_downloads_empty_title">Nenhum download ainda</string>
@@ -200,9 +210,19 @@
     <string name="phone_tweak_volume_swipe_summary">Deslize para cima ou para baixo no lado direito do player em tela cheia para ajustar o volume</string>
     <string name="phone_tweak_brightness_swipe">Gesto de deslizar para ajustar o brilho</string>
     <string name="phone_tweak_brightness_swipe_summary">Deslize para cima ou para baixo no lado esquerdo do player em tela cheia para ajustar o brilho</string>
+    <string name="phone_tweak_remember_brightness">Lembrar o brilho</string>
+    <string name="phone_tweak_remember_brightness_summary">Usa o último ajuste de brilho nos vídeos em tela cheia</string>
     <string name="phone_customize_intro">Deixe o StreamTube do seu jeito. As mudanças valem na hora.</string>
     <string name="phone_customize_layout">Layout</string>
     <string name="phone_customize_player">Player</string>
+    <string name="phone_customize_feeds">Vídeos</string>
+    <string name="phone_hide_words">Ocultar vídeos com estas palavras</string>
+    <string name="phone_hide_words_summary">Vídeos com uma destas palavras no título ou no nome do canal ficam ocultos em todo o app: Início, pesquisa, Shorts e sugestões</string>
+    <string name="phone_hide_words_none">Nenhuma</string>
+    <string name="phone_hide_words_message">Separe palavras ou frases com vírgulas. Só palavras inteiras, sem diferenciar maiúsculas de minúsculas.</string>
+    <string name="phone_hide_words_hint">ex.: pegadinha, gerado por IA, spoiler</string>
+    <string name="phone_hide_words_save">Salvar</string>
+    <string name="phone_hide_words_saved">Salvo. As listas são atualizadas conforme você navega.</string>
     <string name="phone_customize_summary">Aba Você, botões do player e mais</string>
     <string name="phone_whats_new">Novidades</string>
     <string name="phone_whats_new_summary">Os recursos mais recentes, explicados</string>
@@ -262,6 +282,7 @@
     <string name="phone_cast_title">Assistir na TV</string>
     <string name="phone_cast_casting">Transmitindo</string>
     <string name="phone_cast_hint">Reproduz no player da própria TV, sem anúncios e sem instalar nada na TV. O celular transmite e vira o controle: mantenha-o no mesmo Wi-Fi.</string>
+    <string name="phone_cast_quality">Qualidade na TV: %1$s</string>
     <string name="phone_cast_searching">Procurando TVs no seu Wi-Fi…</string>
     <string name="phone_cast_search_done">Não está aqui? Vincule com o código da TV</string>
     <string name="phone_cast_none">Nenhuma TV encontrada no seu Wi-Fi. Vincule uma com o código da TV</string>
@@ -426,4 +447,6 @@
         <item quantity="one">%d canal</item>
         <item quantity="other">%d canais</item>
     </plurals>
+    <string name="phone_seasonal_themes">Temas sazonais</string>
+    <string name="phone_seasonal_themes_summary">Mostra ilustrações sazonais no Início quando há um tema ativo</string>
 </resources>

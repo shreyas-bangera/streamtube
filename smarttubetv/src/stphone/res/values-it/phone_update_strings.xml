@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Software update screen (Settings > Check for updates) -->
+<resources>
+    <string name="phone_update_check">Controlla aggiornamenti</string>
+    <string name="phone_update_check_available">Controlla aggiornamenti  ·  build %1$d disponibile</string>
+    <string name="phone_update_screen_title">Aggiornamento software</string>
+    <string name="phone_update_current">Build %1$d  ·  versione %2$s</string>
+    <string name="phone_update_build">Build %1$d</string>
+
+    <string name="phone_update_checking_title">Controllo aggiornamenti</string>
+    <string name="phone_update_checking_subtitle">Ricerca di una build più recente su GitHub…</string>
+    <string name="phone_update_checking_button">Controllo…</string>
+
+    <string name="phone_update_none_title">L\'app è aggiornata</string>
+    <string name="phone_update_none_subtitle">La build %1$d è la versione più recente.</string>
+    <string name="phone_update_check_again">Controlla di nuovo</string>
+
+    <string name="phone_update_available_title">Aggiornamento disponibile</string>
+    <string name="phone_update_install">Scarica e installa</string>
+    <string name="phone_update_install_size">Scarica e installa  ·  %1$s</string>
+    <string name="phone_update_later">Non ora</string>
+    <string name="phone_update_whats_new">Novità</string>
+
+    <string name="phone_update_downloading_build">Download della build %1$d</string>
+    <string name="phone_update_downloading_subtitle">Puoi continuare a usare l\'app. Il programma di installazione si apre al termine del download.</string>
+    <string name="phone_update_progress">%1$s di %2$s</string>
+
+    <string name="phone_update_installing_title">Pronto per l\'installazione</string>
+    <string name="phone_update_installing_subtitle">Tocca Aggiorna nella finestra che si apre. L\'accesso e le impostazioni vengono mantenuti.</string>
+    <string name="phone_update_install_again">Riapri il programma di installazione</string>
+
+    <string name="phone_update_permission_title">Consenti a StreamTube di installare aggiornamenti</string>
+    <string name="phone_update_permission">Android lo chiede una sola volta. Attiva \"Consenti da questa origine\", poi torna qui e l\'aggiornamento continuerà.</string>
+    <string name="phone_update_open_settings">Apri impostazioni</string>
+
+    <string name="phone_update_error_title">Aggiornamento non riuscito</string>
+    <string name="phone_update_error_network">Impossibile raggiungere GitHub al momento. Controlla la connessione a Internet e riprova.</string>
+    <string name="phone_update_failed">Il download non è stato completato (%1$s). Riprova.</string>
+    <string name="phone_update_cancelled">L\'aggiornamento è stato annullato. Tocca Riprova quando vuoi.</string>
+    <string name="phone_update_conflict">Questa copia dell\'app è firmata con una chiave precedente, quindi non può essere aggiornata direttamente. Disinstallala una volta e installa l\'ultimo APK da GitHub.</string>
+    <string name="phone_update_retry">Riprova</string>
+
+    <string name="phone_update_notify">Avvisami delle nuove build</string>
+    <string name="phone_update_notify_hint">Mostra una piccola scheda nella Home quando esce un aggiornamento</string>
+    <string name="phone_update_banner">La build %1$d è pronta da installare</string>
+    <string name="phone_update_banner_button">Aggiorna</string>
+</resources>

@@ -2164,6 +2164,11 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
             stopRefreshing();
         }
         showProgress(show);
+        if (!show && isHomeFeed() && !mAdapter.isEmpty()) {
+            // Loaded or failed. At the very end of the list there's no scrolling left that would ask again: look now
+            // whether another part of Home has more (it stops by itself, see PhoneHomeFeed)
+            checkScrollEndLater();
+        }
     }
 
     @Override

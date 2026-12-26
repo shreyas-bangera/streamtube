@@ -153,6 +153,7 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final List<SettingsItem> mSettings = new ArrayList<>();
     private final RecyclerView.RecycledViewPool mInnerPool = new RecyclerView.RecycledViewPool();
     private int mMode = MODE_FLAT;
+    private final PhoneHomeFeed<Group, Video> mHome = new PhoneHomeFeed<>();
     private final PhoneMusicFeed mMusic = new PhoneMusicFeed();
     /** A music playlist: a note on each duration badge, like YouTube */
     private boolean mMusicBadges;
@@ -180,6 +181,7 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     public void clear() {
         mMusic.clear();
+        mHome.reset();
         mGroups.clear();
         mSettings.clear();
         mSelectedStripItem = null;
@@ -327,6 +329,7 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     removeMultiGroups(group.getPosition() == 0);
                 } else {
                     mGroups.clear();
+                    mHome.reset();
                 }
                 break;
         }
@@ -341,14 +344,21 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (existing != null) {
             existing.ref = group;
             int oldCount = existing.videos.size();
+            List<Video> before = new ArrayList<>(existing.videos);
             existing.videos.clear();
             existing.videos.addAll(withoutExcluded(group.getVideos()));
+            if (!isShortsBlock(existing)) {
+                mHome.onVideos(before, existing.videos);
+            }
             if (existing.innerAdapter != null) {
                 existing.innerAdapter.onDataChanged(oldCount);
             }
         } else {
             Group newGroup = new Group(group);
             newGroup.videos.addAll(withoutExcluded(group.getVideos()));
+            if (!isShortsBlock(newGroup)) {
+                mHome.onVideos(java.util.Collections.emptyList(), newGroup.videos);
+            }
             int position = group.getPosition();
             if ((mMode == MODE_SHELVES || mMode == MODE_FEED) && position >= 0 && position < mGroups.size()) {
                 mGroups.add(position, newGroup);
@@ -386,11 +396,24 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     /**
-     * The video whose group should be continued when the vertical list reaches its end.
+     * The video whose group should be continued when the vertical list reaches its end. Only to be called when nothing is
+     * loading and the group is then really continued: Home goes on to another group when one gives nothing more.
      */
     public Video getScrollEndVideo() {
         if (mMode == MODE_SHELVES || mMode == MODE_SETTINGS) {
             return null;
+        }
+        if (mMode == MODE_FEED) {
+            List<Group> blocks = new ArrayList<>();
+            for (Group group : mGroups) {
+                if (!group.videos.isEmpty() && !isShortsBlock(group)) {
+                    blocks.add(group);
+                }
+            }
+            Group next = mHome.next(blocks, mItems.size(), android.os.SystemClock.elapsedRealtime());
+            android.util.Log.d("PhoneNewVideos", next == null ? "home: nothing more from any of " + blocks.size() + " blocks"
+                    : "home: more from block " + (blocks.indexOf(next) + 1) + " of " + blocks.size() + ", " + mItems.size() + " items shown");
+            return next != null ? next.videos.get(next.videos.size() - 1) : null;
         }
 
         for (int i = mGroups.size() - 1; i >= 0; i--) {
@@ -738,6 +761,13 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
     }
 
+    /** Home: YouTube puts the same video in several of its blocks, the list shows it once */
+    private static void addOnce(List<Object> items, java.util.Set<String> listed, Video video) {
+        if (video == null || video.videoId == null || listed.add(video.videoId)) {
+            items.add(video);
+        }
+    }
+
     private void rebuild() {
         List<Object> items = new ArrayList<>();
 
@@ -752,6 +782,7 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         } else if (mHistory && historyItems(items)) {
             // (built)
         } else {
+            java.util.Set<String> listed = mMode == MODE_FEED ? new java.util.HashSet<>() : null;
             for (Group group : mGroups) {
                 if (group.videos.isEmpty()) {
                     continue;
@@ -778,8 +809,25 @@ public class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     }
                 } else if (mShortsInPairs && mMode == MODE_FLAT) {
                     addWithShortsInPairs(items, group);
+                } else if (listed != null) {
+                    for (Video video : group.videos) {
+                        if (!mHome.isInTail(video)) {
+                            addOnce(items, listed, video);
+                        }
+                    }
                 } else {
                     items.addAll(group.videos);
+                }
+            }
+            if (listed != null && !mHome.tail().isEmpty()) {
+                java.util.Set<Video> kept = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+                for (Group group : mGroups) {
+                    kept.addAll(group.videos);
+                }
+                for (Video video : mHome.tail()) {
+                    if (kept.contains(video)) { // (not removed since: Not interested, a blocked channel)
+                        addOnce(items, listed, video);
+                    }
                 }
             }
         }

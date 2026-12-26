@@ -33,6 +33,7 @@ sleep 1
 top p1b_dark
 sleep 2
 top p2_dark
+<<<<<<< HEAD
 # The app has its own Appearance setting (dark unless chosen): set to light, as the Settings row does
 adb shell am force-stop $PKG
 adb root; sleep 4; adb wait-for-device
@@ -45,5 +46,13 @@ sleep 15
 top p3_light
 sleep 2
 top p4_light
+=======
+adb shell cmd uimode night no
+sleep 3
+adb shell am force-stop $PKG
+adb shell am start -n "$PKG/$SPLASH"
+sleep 15
+top p3_light
+>>>>>>> origin/main
 adb shell dumpsys package $PKG | grep versionName
 timeout 20 adb logcat -d | grep -E "FATAL EXCEPTION|Process: org.smarttube" | tail -5

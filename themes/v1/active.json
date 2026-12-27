@@ -1,8 +1,9 @@
 {
   "version": 1,
   "enabled": true,
-  "logo": "christmas-train-2026/antlers-fit.webp",
-  "header": "christmas-train-2026/train.webp",
+  "endsAt": "2027-01-01T00:00:00Z",
+  "logo": "newyear-2027-teaser/party-hat.webp",
+  "header": "newyear-2027-teaser/peek.webp",
   "beta": {
     "snowfall": false
   },

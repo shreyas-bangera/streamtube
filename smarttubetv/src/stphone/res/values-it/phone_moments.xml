@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_moment_save">Salva questo momento</string>
+    <string name="phone_moments">Momenti salvati</string>
+    <string name="phone_moments_empty">Nel menu del player, tocca “Salva questo momento” per memorizzare un punto del video. I momenti salvati compariranno qui.</string>
+    <string name="phone_moment_saved">Momento salvato a %1$s</string>
+    <string name="phone_moment_save_failed">Impossibile salvare questo momento</string>
+    <string name="phone_moment_add_note">Aggiungi nota</string>
+    <string name="phone_moment_edit_note">Modifica nota</string>
+    <string name="phone_moment_note_at">Nota a %1$s</string>
+    <string name="phone_moment_note_hint">Cosa succede qui?</string>
+    <string name="phone_moment_play">Riproduci da %1$s</string>
+    <string name="phone_moment_menu">Opzioni per %1$s</string>
+    <string name="phone_moment_remove">Rimuovi momento</string>
+    <string name="phone_player_menu">Menu del player</string>
+</resources>

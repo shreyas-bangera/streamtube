@@ -30,7 +30,7 @@
     <string name="phone_update_install_again">Abrir o instalador novamente</string>
 
     <string name="phone_update_permission_title">Permitir que o StreamTube instale atualizações</string>
-    <string name="phone_update_permission">O Android solicita isso apenas uma vez. Ative "Permitir desta fonte", volte aqui e a atualização continuará.</string>
+    <string name="phone_update_permission">O Android solicita isso apenas uma vez. Ative \"Permitir desta fonte\", volte aqui e a atualização continuará.</string>
     <string name="phone_update_open_settings">Abrir configurações</string>
 
     <string name="phone_update_error_title">Não foi possível atualizar</string>

@@ -325,8 +325,8 @@ public abstract class PhoneActivity extends MotherActivity {
         }
         int last = manager.findLastVisibleItemPosition();
         if (last >= mAdapter.getItemCount() - 6) {
-            Video video = mAdapter.getScrollEndVideo();
-            if (video != null && !hasPendingActions()) {
+            Video video = hasPendingActions() ? null : mAdapter.getScrollEndVideo();
+            if (video != null) {
                 onListScrollEnd(video);
             }
         }

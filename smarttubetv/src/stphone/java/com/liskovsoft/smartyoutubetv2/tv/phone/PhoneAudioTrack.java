@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 
 import com.google.android.exoplayer2.C;
+import com.google.android.exoplayer2.RendererCapabilities;
 import com.google.android.exoplayer2.source.TrackGroup;
 import com.google.android.exoplayer2.source.TrackGroupArray;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
@@ -41,7 +42,7 @@ final class PhoneAudioTrack {
                 TrackGroup group = groups.get(g);
                 for (int t = 0; t < group.length; t++) {
                     int score = score(group.getFormat(t).language, wanted);
-                    if (score > bestScore && info.getTrackSupport(renderer, g, t) == C.FORMAT_HANDLED) {
+                    if (score > bestScore && info.getTrackSupport(renderer, g, t) == RendererCapabilities.FORMAT_HANDLED) {
                         bestScore = score;
                         best = new int[]{g, t};
                     }

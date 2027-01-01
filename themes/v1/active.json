@@ -1,9 +1,9 @@
 {
   "version": 1,
   "enabled": true,
-  "endsAt": "2027-01-01T00:00:00Z",
-  "logo": "newyear-2027-teaser/party-hat.webp",
-  "header": "newyear-2027-teaser/peek.webp",
+  "endsAt": "2027-01-08T00:00:00Z",
+  "logo": "newyear-2027/party-hat.webp",
+  "header": "newyear-2027/show.webp",
   "beta": {
     "snowfall": false
   },

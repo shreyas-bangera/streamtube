@@ -288,7 +288,7 @@ final class PhonePlayerSheet {
             root.setOrientation(LinearLayout.VERTICAL);
             root.setBackgroundResource(R.drawable.phone_sheet_bg);
             root.setPadding(0, dp(8), 0, dp(10));
-            PhoneInsets.padBottom(root);
+            PhoneInsets.padBottom(root, activity);
             root.setClickable(true);
             root.setOnDismiss(mDialog::dismiss); // swiped down: closed
 

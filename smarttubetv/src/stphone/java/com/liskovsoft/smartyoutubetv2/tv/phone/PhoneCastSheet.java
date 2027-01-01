@@ -48,7 +48,7 @@ final class PhoneCastSheet {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.phone_sheet_bg);
         root.setPadding(0, dp(d, 8), 0, dp(d, 12));
-        PhoneInsets.padBottom(root);
+        PhoneInsets.padBottom(root, activity);
         root.setClickable(true);
         root.setOnDismiss(dialog::dismiss);
 

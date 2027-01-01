@@ -593,6 +593,12 @@ final class PhoneFeedPreview {
         });
         mPlayer.addListener(new Player.EventListener() {
             @Override
+            public void onTracksChanged(com.google.android.exoplayer2.source.TrackGroupArray trackGroups,
+                                        com.google.android.exoplayer2.trackselection.TrackSelectionArray trackSelections) {
+                PhoneAudioTrack.select(mContext, mTrackSelector, TAG);
+            }
+
+            @Override
             public void onPlayerError(ExoPlaybackException error) {
                 Log.d(TAG, "preview " + (mVideo != null ? mVideo.videoId : "") + " error: " + error.getMessage());
                 if (mVideo != null && mVideo.videoId != null) {

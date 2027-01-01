@@ -66,6 +66,7 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
     private boolean mIsInitialSelection = true;
     private boolean mShortsAutoplay;
     private BrowseSection mShortsReturnSection;
+    private boolean mStarting; // onCreate: the presenter is setting this screen up
     private BrowseSection mLoadedSection; // what the presenter actually loads (Home falls back when signed out)
     private View mSignInCard;
     private PhoneSubscriptionsHeader mSubsHeader; // channels row and filter chips above the Subscriptions feed
@@ -122,7 +123,9 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
 
         mPresenter = BrowsePresenter.instance(this);
         mPresenter.setView(this);
+        mStarting = true;
         mPresenter.onViewInitialized();
+        mStarting = false;
 
         CrashReport.showIfAny(this);
         mList.postDelayed(this::askNotificationPermission, 1500);
@@ -1512,6 +1515,13 @@ public class PhoneBrowseActivity extends PhoneActivity implements BrowseView, Fe
                 focusSection(home);
                 return;
             }
+        }
+
+        // At start the presenter selects twice (once its sections are there, and then again): one load is enough,
+        // the second one cancelled the first and started the placeholders over
+        if (mStarting && mCurrentSection != null
+                && (target.getId() == mCurrentSection.getId() || (mLoadedSection != null && target.getId() == mLoadedSection.getId()))) {
+            return;
         }
 
         // The presenter restores the section it last loaded. When Home shows a stand-in feed (signed out),

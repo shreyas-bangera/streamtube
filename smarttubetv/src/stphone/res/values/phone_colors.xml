@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Light appearance (YouTube light colors). Dark appearance: values-night/phone_colors.xml -->
 <resources>
+    <!-- The TV themes' window colour: black like Home (dark), so nothing flashes grey between the logo and the first screen -->
+    <color name="shelf_background_dark">#000000</color>
     <color name="phone_bg">#FFFFFF</color>
     <color name="phone_surface">#F2F2F2</color>
     <color name="phone_surface_2">#F2F2F2</color>

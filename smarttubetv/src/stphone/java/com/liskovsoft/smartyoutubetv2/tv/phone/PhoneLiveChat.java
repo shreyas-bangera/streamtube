@@ -970,6 +970,7 @@ final class PhoneLiveChat {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.phone_sheet_bg);
         root.setPadding(0, dp(8), 0, dp(16));
+        PhoneInsets.padBottom(root, mActivity);
         root.setClickable(true);
         root.setOnDismiss(dialog::dismiss);
         View handle = new View(mActivity);

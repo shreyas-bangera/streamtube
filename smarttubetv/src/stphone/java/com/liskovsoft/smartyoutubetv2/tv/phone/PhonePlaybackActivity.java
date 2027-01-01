@@ -1470,7 +1470,8 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
         int side = mPortrait ? 0 : dp(28);
         boolean fullBar = !mPortrait && !shorts && !pip;
         refreshFullBar(fullBar);
-        bottom.setPadding(side, 0, side, mPortrait ? 0 : fullBar ? dp(20) : dp(48));
+        // A tall video's full screen stays upright, with the navigation bar over its lower edge
+        bottom.setPadding(side, 0, side, tallFull ? mNavInset : mPortrait ? 0 : fullBar ? dp(20) : dp(48));
         mFullscreenButton.setImageResource(mPortrait && !tallFull ? R.drawable.ic_phone_fullscreen : R.drawable.ic_phone_fullscreen_exit);
 
         if (shorts || pip) {

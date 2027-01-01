@@ -50,6 +50,7 @@ public abstract class PhoneActivity extends MotherActivity {
         PhoneTheme.apply(this);
         PhoneUi.applyPhoneDensity(this); // before the subclass inflates its layout
         lockUprightOnPhones();
+        getWindow().setBackgroundDrawableResource(R.color.phone_bg); // not the TV theme's grey, seen for a moment at start
         getWindow().setWindowAnimations(R.style.PhoneScreenAnimation); // open/close in place instead of sliding pages
         setupSystemBars();
     }

@@ -1,3 +1,3 @@
-- Home without repeats — Each video now shows only once on Home.
-- Home keeps loading — When one part of Home runs out or fails to load, it carries on with the rest, and tries again after a lost connection.
-- Now in Italian — StreamTube is available in Italian, and Brazilian Portuguese is complete. Thanks to fcaronte and odbsalt.
+- Previews in your language — video previews on Home and Subscriptions now play in your chosen language, or the video's original voice, instead of a random dub.
+- Menus clear of the navigation buttons — the last options in the player's menus no longer hide behind Android's navigation buttons.
+- Smoother start — Home no longer flashes when you open the app.

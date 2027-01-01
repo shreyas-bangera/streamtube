@@ -340,44 +340,6 @@ final class PhoneShortsPeek {
         }
     }
 
-    /**
-     * Shorts often come with dubbed sound tracks in other languages: like the main player, take the original one
-     * (otherwise the first second could be in another language until the main player takes over)
-     */
-    private void selectOriginalAudio() {
-        com.google.android.exoplayer2.trackselection.MappingTrackSelector.MappedTrackInfo info =
-                mTrackSelector != null ? mTrackSelector.getCurrentMappedTrackInfo() : null;
-        if (info == null) {
-            return;
-        }
-        for (int renderer = 0; renderer < info.getRendererCount(); renderer++) {
-            if (info.getRendererType(renderer) != C.TRACK_TYPE_AUDIO) {
-                continue;
-            }
-            com.google.android.exoplayer2.source.TrackGroupArray groups = info.getTrackGroups(renderer);
-            if (groups.length < 2 && (groups.length == 0 || groups.get(0).length < 2)) {
-                return; // one sound track: nothing to choose
-            }
-            DefaultTrackSelector.SelectionOverride current = mTrackSelector.getParameters().getSelectionOverride(renderer, groups);
-            for (int g = 0; g < groups.length; g++) {
-                com.google.android.exoplayer2.source.TrackGroup group = groups.get(g);
-                for (int t = 0; t < group.length; t++) {
-                    String language = group.getFormat(t).language;
-                    if (language != null && language.toLowerCase().contains("original")) {
-                        if (current != null && current.groupIndex == g) {
-                            return; // already on it
-                        }
-                        Log.d(TAG, "peek " + mVideoId + ": original sound " + language);
-                        mTrackSelector.setParameters(mTrackSelector.buildUponParameters()
-                                .setSelectionOverride(renderer, groups, new DefaultTrackSelector.SelectionOverride(g, t)));
-                        return;
-                    }
-                }
-            }
-            return;
-        }
-    }
-
     private SimpleExoPlayer player() {
         if (mPlayer != null) {
             return mPlayer;
@@ -428,7 +390,7 @@ final class PhoneShortsPeek {
             @Override
             public void onTracksChanged(com.google.android.exoplayer2.source.TrackGroupArray trackGroups,
                                         com.google.android.exoplayer2.trackselection.TrackSelectionArray trackSelections) {
-                selectOriginalAudio();
+                PhoneAudioTrack.select(mContext, mTrackSelector, TAG);
             }
 
             @Override

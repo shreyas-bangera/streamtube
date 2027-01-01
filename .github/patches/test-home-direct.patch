@@ -1,0 +1,11 @@
+--- a/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneBrowseActivity.java
++++ b/smarttubetv/src/stphone/java/com/liskovsoft/smartyoutubetv2/tv/phone/PhoneBrowseActivity.java
+@@ -1312,7 +1312,7 @@
+         hideMessage();
+ 
+         BrowseSection load = section;
+-        if (section.getId() == MediaGroup.TYPE_HOME && !isSignedIn()) {
++        if (false) { // test only
+             BrowseSection fallback = signedOutHomeSource();
+             if (fallback != null) {
+                 load = fallback;

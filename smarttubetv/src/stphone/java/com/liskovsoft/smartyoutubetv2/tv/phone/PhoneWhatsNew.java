@@ -135,6 +135,7 @@ final class PhoneWhatsNew {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.phone_sheet_bg);
         card.setPadding(px(d, 24), px(d, 24), px(d, 24), px(d, 16));
+        PhoneInsets.padBottom(card);
 
         TextView title = new TextView(activity);
         title.setText(R.string.phone_whats_new_title);

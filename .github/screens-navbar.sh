@@ -51,21 +51,18 @@ for n in 1 2; do
   ffmpeg -v error -i launch$n.mp4 -vf "select='gt(scene,0.02)+eq(n,0)',scale=180:-1,drawtext=text='%{pts\:flt}':fontsize=18:fontcolor=yellow:box=1:boxcolor=black,tile=12x2" -frames:v 1 -fps_mode passthrough launch$n.png && img launch$n launch$n.png 2200x900
   ffmpeg -v info -i launch$n.mp4 -vf "select='gt(scene,0.02)',metadata=print" -f null - 2>&1 | grep -E "pts_time|scene_score" | sed -E 's/.*(pts_time:[0-9.]+|scene_score=[0-9.]+).*/\1/' | paste - - | sed 's/^/== launch '$n' /'
 done
+PX() { adb shell input tap $1 $2; }
+link() { adb shell am start -a android.intent.action.VIEW -d "$1" -n "$PKG/$SPLASH"; sleep ${2:-12}; }
+id_xy() { dump | tr '>' '\n' | grep "id/$1\"" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk 'NF==4 { printf "%d %d", ($1+$3)/2, ($2+$4)/2 }'; }
+tapid() { local xy; xy=$(id_xy $1); echo "tap #$1: ${xy:-not found}"; [ -n "$xy" ] && PX $xy; }
 look home
-adb shell input swipe 540 900 540 900 900; sleep 3; look video_menu; adb shell input keyevent KEYCODE_BACK; sleep 1
-tap 'You"'; sleep 4; look you; end; look you_end
-tap 'Settings"' || adb shell input tap 1000 190; sleep 4; look settings; end; look settings_end
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell am start -n "$P.PhoneCustomizeActivity"; sleep 3; end; look customize_end; adb shell input keyevent KEYCODE_BACK
-adb shell am start -n "$P.PhoneDownloadsActivity"; sleep 3; look downloads; adb shell input keyevent KEYCODE_BACK
-adb shell am start -n "$P.PhoneNotificationsActivity"; sleep 4; look notifications; adb shell input keyevent KEYCODE_BACK
-adb shell am start -n "$P.PhoneSignInActivity"; sleep 5; end; look signin_end; adb shell input keyevent KEYCODE_BACK
-adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/@GoogleDevelopers" -n "$PKG/$SPLASH"; sleep 9; look channel; end; look channel_end
-adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" -n "$PKG/$SPLASH"; sleep 14; look player; end; look player_end
-tap 'Comments'; sleep 5; look comments; adb shell input keyevent KEYCODE_BACK; sleep 2
-tap 'Settings"' || tap 'More"'; sleep 3; look player_sheet; adb shell input keyevent KEYCODE_BACK; sleep 1
-adb shell input swipe 540 350 540 1400 450; sleep 4; look mini_player
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap 'Shorts"'; sleep 12; look shorts
+PX 1022 1420; sleep 3; look video_menu; adb shell input keyevent KEYCODE_BACK; sleep 1
+link "https://www.youtube.com/watch?v=aqz-KE-bpKQ" 14
+PX 540 400; sleep 1; look player
+tapid phone_ctl_settings; sleep 2; look sheet_quality; adb shell input keyevent KEYCODE_BACK; sleep 1
+PX 540 400; sleep 1; tap 'Speed'; sleep 2; look sheet_speed; adb shell input keyevent KEYCODE_BACK; sleep 1
+PX 540 400; sleep 1; tap 'Cast'; sleep 4; look sheet_cast; adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell am force-stop $PKG; link "https://www.youtube.com/shorts/aqz-KE-bpKQ" 16; look shorts
+adb shell am force-stop $PKG; adb shell am start -n "$PKG/$SPLASH"; sleep 9
 adb logcat -d -v time | grep -E "section loads|FATAL EXCEPTION|Process: org.smarttube" | tail -12
 exit 0
